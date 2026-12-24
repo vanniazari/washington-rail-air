@@ -1,135 +1,114 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="en" data-view="residents"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rail & Air | Washington State</title>
-<meta name="description" content="Explore Washington communities near active railroads by city, ZIP code or address.">
+<meta name="description" content="See which Washington communities near active railroads should be checked first, by city, ZIP code or address.">
 <link rel="stylesheet" href="https://js.arcgis.com/5.2/esri/themes/light/main.css">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="https://js.arcgis.com/5.2/" id="sdk"></script>
 <script src="app.js" defer></script></head>
-<body>
-<a class="skip" href="#search" data-es="Ir a la búsqueda">Skip to search</a>
-<header><svg aria-hidden="true" viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="#9ae1d5" stroke-width="3"><path d="M7 39 18 5M26 39 30 5M13 10h22M10 18h24M6 26h27M3 34h29"/></svg><strong>Rail & Air</strong><span data-es="Estado de Washington">Washington State</span><nav><button id="lang" lang="es">Español</button><button id="about" data-es="Metodología">Methodology</button><a href="map.pdf" target="_blank" data-es="Mapa impreso ↗">Print map ↗</a></nav></header>
-<main><section id="map" tabindex="0" aria-label="Map of Washington rail corridors" data-attr="aria-label" data-es="Mapa de corredores ferroviarios de Washington">
+<body><a class="skip" href="#search">Skip to search</a>
+<header><svg aria-hidden="true" viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="#9ae1d5" stroke-width="3"><path d="M7 39 18 5M26 39 30 5M13 10h22M10 18h24M6 26h27M3 34h29"/></svg><strong>Rail & Air</strong><span>Washington State</span>
+<div class="switch" role="group" aria-label="Choose a view"><button id="for-residents" aria-pressed="true">Residents</button><button id="for-health" aria-pressed="false">Health Department</button></div>
+<nav><button id="technical" class="pro">Formulas and sources</button><a class="pro" href="map.pdf" target="_blank">Print map ↗</a><button id="helpOpen">Help</button></nav></header>
+<main><section id="map" tabindex="0" aria-label="Map of Washington rail corridors">
 <div id="view"></div><canvas id="marks" role="img"></canvas>
-<div class="tools"><button id="plus" aria-label="Zoom in" data-attr="aria-label" data-es="Acercar">+</button><button id="minus" aria-label="Zoom out" data-attr="aria-label" data-es="Alejar">−</button><button id="home" aria-label="Show all Washington" data-attr="aria-label" data-es="Mostrar todo Washington">⌂</button></div>
-<details id="layers" open><summary data-es="Capas del mapa">Map layers</summary>
-<label for="base" class="row"><span data-es="Mapa base">Basemap</span><select id="base"><option value="light" data-es="Gris claro">Light gray</option><option value="streets" data-es="Calles">Streets</option><option value="topo" data-es="Topográfico">Topographic</option><option value="imagery" data-es="Satélite">Satellite</option><option value="plain" data-es="Sin mapa base">None</option></select></label>
-<label><input type="checkbox" id="lines" checked> <span data-es="Vías activas">Active rail</span></label>
-<label><input type="checkbox" id="rings" checked> <span data-es="Franjas de distancia">Buffers</span></label>
-<label><input type="checkbox" id="routes"> <span data-es="Posibles rutas de carbón">Possible coal routes</span></label>
-<label><input type="checkbox" id="sites"> <span data-es="Escuelas y hospitales">Schools and hospitals</span></label>
-<label><input type="checkbox" id="safe"> <span data-es="Colores para daltonismo">Color-blind friendly colors</span></label></details>
-<div id="tip" role="region" aria-live="polite" aria-label="Details" data-attr="aria-label" data-es="Detalles" hidden></div><div id="status" role="status">Loading Washington…</div>
+<div class="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="home" aria-label="Show all Washington">⌂</button></div>
+<details id="layers" open><summary>Map layers</summary>
+<label for="base" class="row"><span>Basemap</span><select id="base"><option value="light">Light gray</option><option value="streets">Streets</option><option value="topo">Topographic</option><option value="imagery">Satellite</option><option value="plain">None</option></select></label>
+<label><input type="checkbox" id="lines" checked> <span>Active railroads</span></label>
+<label><input type="checkbox" id="rings" checked> <span>Distance from tracks</span></label>
+<label><input type="checkbox" id="routes" checked> <span>Proposed coal routes (existing tracks)</span></label>
+<label><input type="checkbox" id="sites"> <span>Schools and hospitals</span></label>
+<label><input type="checkbox" id="safe"> <span>Color-blind friendly colors</span></label></details>
+<div id="tip" role="region" aria-live="polite" aria-label="Details" hidden></div><div id="status" role="status">Loading Washington…</div>
 <div id="legend"></div><span id="credit"></span>
 </section>
-<aside><div class="eyebrow" data-es="SALUD PÚBLICA / CORREDORES FERROVIARIOS">PUBLIC HEALTH / RAIL CORRIDORS</div>
-<h1 data-es="¿Qué comunidades cercanas a las vías se deben revisar primero?">Which rail communities should be checked first?</h1>
-<p data-es="Explore las comunidades cercanas a vías activas si aumentara el tráfico de carbón sin cubrir en Washington.">Explore communities near active rail if uncovered coal traffic increases across Washington.</p>
-<form id="searchForm" role="search"><label class="title" for="search" data-es="Buscar ciudad, código ZIP o dirección">Search city, ZIP code or address</label>
-<div class="searchrow"><input id="search" list="areas" autocomplete="off" placeholder="Tacoma or 98404" data-attr="placeholder" data-es="Tacoma o 98404"><button data-es="Buscar">Search</button></div><datalist id="areas"></datalist>
-<p id="found" role="status"></p><p class="fine" data-es="Las direcciones se envían al geocodificador del Censo de EE. UU. Esta aplicación no las guarda.">Addresses are sent to the U.S. Census geocoder. This app does not save them.</p></form>
-<label class="title" for="place" data-es="O elija una comunidad">Or choose a community</label><select id="place"><option value="">All Washington</option></select>
+<aside>
+<h1 class="res">Is your neighborhood near the tracks a place to check first?</h1>
+<h1 class="pro">Which rail communities should be checked first?</h1>
+<p class="res">Type your city, ZIP code or address to find out.</p>
+<p class="pro">Screening of populated census blocks within 2 km of active rail, for a scenario with more uncovered coal trains.</p>
+<form id="searchForm" role="search"><label class="title" for="search">Search city, ZIP code or address</label>
+<div class="searchrow"><input id="search" list="areas" autocomplete="off" placeholder="Tacoma or 98404"><button>Search</button></div><datalist id="areas"></datalist>
+<p id="found" role="status"></p><p class="fine">Addresses are sent to the U.S. Census geocoder. This app does not save them.</p></form>
+<label class="title" for="place">Or choose a community</label><select id="place"><option value="">All Washington</option></select>
 <section id="profile" aria-live="polite"></section>
-<div class="title" data-es="Comparar métodos">Compare methods</div>
-<div class="tabs"><button id="score" aria-pressed="true" data-es="Puntaje">Priority score</button><button id="pm" aria-pressed="false" data-es="Filtro PM2.5">PM2.5 screen</button><button id="stress" aria-pressed="false" data-es="Pruebas">Stress tests</button></div>
-<select id="filter" aria-label="Distance band, PM2.5 measure or stress test" data-attr="aria-label" data-es="Franja de distancia, medida de PM2.5 o prueba"></select>
-<button id="explain" aria-haspopup="dialog" data-es="¿Cómo se calculó, paso a paso?">How was this calculated, step by step?</button>
+<section id="proposal" aria-labelledby="proposalTitle"><h2 id="proposalTitle">Where would coal trains run?</h2>
+<p class="tag">Existing tracks. No new tracks are proposed.</p>
+<p class="res">The proposal looks at three routes for coal trains. The tracks are already there, and trains can use them today. What would change is that more uncovered coal trains could pass by.</p>
+<p class="pro">The scenario proposes coal traffic on three BNSF routes over existing active track. Another 45,560 very high residents live near other active lines.</p>
+<ul><li><i style="background:#6a3fb0"></i><b>Columbia Gorge and I-5</b><span class="res"> Trains loaded with coal</span><span class="pro"> Loaded trains. 39,127 very high residents within 500 m</span></li><li><i style="background:#2f7d4f"></i><b>Stevens Pass</b><span class="res"> Trains loaded with coal</span><span class="pro"> Loaded trains. No very high residents within 500 m</span></li><li><i style="background:#c2661b"></i><b>Stampede Pass</b><span class="res"> Empty trains going back</span><span class="pro"> Empty trains. 16,836 very high residents near this route only</span></li></ul><button id="seeRoutes">See the routes on the map</button>
+<p class="fine res">This is a project proposal based on a 2012 study. It is not an approved plan or a train schedule.</p>
+<p class="fine pro">Project scenario based on Heavy Traffic Ahead (2012), traced on WSDOT active lines. Not an approved plan or current train counts.</p></section>
+<div class="pro">
+<div class="title">Method</div>
+<div class="tabs"><button id="score" aria-pressed="true">Priority score</button><button id="pm" aria-pressed="false">PM2.5 screen</button><button id="stress" aria-pressed="false">Stress tests</button></div>
+<select id="filter" aria-label="Distance band, PM2.5 measure or stress test"></select>
 <div class="metric" aria-live="polite"><b id="number">—</b><div id="caption"></div></div>
-<div id="summary"></div><p id="note"></p>
+<div id="summary"></div><p id="note"></p></div>
 <div class="title" id="ranking"></div>
-<div class="tabs small"><button id="bycount" aria-pressed="true" data-es="Residentes">Residents</button><button id="byshare" aria-pressed="false" data-es="Porcentaje">Share</button></div>
+<div class="tabs small pro"><button id="bycount" aria-pressed="true">Residents</button><button id="byshare" aria-pressed="false">Share</button></div>
 <div id="rank"></div><p id="sharenote"></p>
-<div class="title" data-es="Usar los resultados">Use the results</div>
-<div class="actions"><button id="openCompare" data-es="Comparar dos lugares">Compare two places</button><button id="copy" data-es="Copiar enlace">Copy link to this view</button><button id="csvCity" data-es="Descargar ciudades (CSV)">Download cities (CSV)</button><button id="csvZip" data-es="Descargar ZIP (CSV)">Download ZIP codes (CSV)</button></div><p id="copied" role="status"></p>
-<p class="fine" data-es="Cada punto representa una manzana poblada. Seleccione un punto para ver su cálculo. Las estimaciones describen condiciones existentes, no enfermedades atribuidas a trenes de carbón.">Each dot represents a populated block. Select a dot to see its calculation. Estimates describe existing conditions, not illnesses attributed to coal trains.</p></aside></main>
-<dialog id="compare" aria-labelledby="compareTitle"><button id="closeCompare" class="x" aria-label="Close" data-attr="aria-label" data-es="Cerrar">×</button><h2 id="compareTitle" data-es="Comparar dos lugares">Compare two places</h2>
-<form id="compareForm" class="pair"><label><span data-es="Primera ciudad o ZIP">First city or ZIP code</span><input id="a1" list="areas" autocomplete="off"></label><label><span data-es="Segunda ciudad o ZIP">Second city or ZIP code</span><input id="a2" list="areas" autocomplete="off"></label><button data-es="Comparar">Compare</button></form><div id="compared" aria-live="polite"></div></dialog>
-<dialog id="info" aria-labelledby="methodTitle" onclose="this.scrollTop=0"><button id="close" class="x" aria-label="Close" data-attr="aria-label" data-es="Cerrar">×</button><div class="eyebrow" data-es="MÉTODOS Y FUENTES">METHODS &amp; SOURCES</div><h2 id="methodTitle" data-es="Cómo funciona el análisis, paso a paso">How the analysis works, step by step</h2>
-<div class="en" lang="en">
-<p>The question is which communities to check first if more uncovered coal trains ran on Washington’s active railroads. The result ranks places for monitoring. It does not measure coal dust or predict illness.</p>
-<h3><span class="step">1</span>Select the railroads</h3>
-<p>WSDOT’s statewide rail layer includes active and abandoned lines. Keeping only active lines leaves 303 features.</p>
-<h3><span class="step">2</span>Locate residents</h3>
-<p>The state’s 2026 population estimates cover 158,093 census blocks. Each populated block becomes one point that carries its estimated residents. A point approximates where people live.</p>
-<h3><span class="step">3</span>Measure distance to rail</h3>
-<p>Each block point gets its straight-line distance to the nearest active line. The 47,946 blocks within 2 km stay in the study. Closer blocks get more weight.</p>
-<table><tr><th>Distance to nearest active rail</th><th>Weight</th></tr><tr><td>Up to 500 m</td><td>3</td></tr><tr><td>Over 500 m through 1,000 m</td><td>2</td></tr><tr><td>Over 1,000 m through 2,000 m</td><td>1</td></tr></table>
-<h3><span class="step">4</span>Add fine-particle pollution</h3>
-<p>Washington Ecology estimated PM2.5 on a 5 km grid by combining a NOAA forecast model with monitor readings, excluding wildfire smoke spikes. The Department of Health (DOH) gave each census tract the values of its most populated grid cell, combined annual and 24-hour levels, and set a rank from 1 to 10. Each block takes its tract’s rank.</p>
-<h3><span class="step">5</span>Add respiratory illness</h3>
-<p>DOH also ranks tracts from 1 to 10 by their age-adjusted rate of emergency visits for air quality-related respiratory illness in 2023. Each block takes its tract’s rank.</p>
-<h3><span class="step">6</span>Calculate the score</h3>
-<p class="formula"><strong>Priority = distance weight × (PM2.5 rank + respiratory rank) ÷ 2</strong></p>
-<p class="formula"><strong>Example · Seattle</strong><br>A block 85 m from rail has PM2.5 rank 7 and respiratory rank 10. The average is 8.5. Multiplying by 3 gives <strong>25.5 out of 30 · Very high</strong>.</p>
-<table><tr><th>Level</th><th>Score</th></tr><tr><td><i style="background:#78bdb5"></i>Very low</td><td>1 to 6</td></tr><tr><td><i style="background:#207989"></i>Low</td><td>Over 6 through 12</td></tr><tr><td><i style="background:#e6a326"></i>Moderate</td><td>Over 12 through 18</td></tr><tr><td><i style="background:#d95821"></i>High</td><td>Over 18 through 24</td></tr><tr><td><i style="background:#941338"></i>Very high</td><td>Over 24 through 30</td></tr></table>
-<p>Only blocks within 500 m can reach very high, because the next band has a maximum of 20. That follows from the weights. It is not a discovered safe distance.</p>
-<h3><span class="step">7</span>Compare counts with shares</h3>
-<p>Large cities have high counts partly because they are large. A share divides very high residents by all residents within 500 m of rail. Tacoma has the highest count at 29,830, or 63% of its near-rail residents. Yakima has 16,868, or 87%. Everyone in a tract inherits the same two ranks, so a small place inside one or two tracts can reach 100%.</p>
-<h3><span class="step">8</span>Test the assumptions</h3>
-<p>The distances, weights and cutoff are choices. Eight stress tests change one at a time. A ninth comparison uses the Layout 04 formula, which adds older adults, schools and hospitals.</p>
-<table><tr><th>What the tests show</th><th>Residents</th></tr><tr><td>Main result</td><td>101,522</td></tr><tr><td>Changing the distance to 250 m or 750 m</td><td>46,403 or 161,543</td></tr><tr><td>Raising the cutoff to above 25.5</td><td>10,233</td></tr><tr><td>Re-ranking PM2.5 into deciles</td><td>231,026</td></tr></table>
-<p>The totals depend heavily on these choices. The leading places are steadier. Tacoma, Seattle, Yakima, Spokane and Auburn hold the top five spots in most tests.</p>
-<h3><span class="step">9</span>Put both ranks on one scale</h3>
-<p>The respiratory rank splits tracts into ten similar-sized groups. The PM2.5 rank uses fixed concentration intervals, and only 72 of 1,772 tracts reach 8 or more. The decile test averages each tract’s annual and 24-hour percentiles, then divides tracts into tenths. Spokane rises most, from 8,564 to 26,516 residents.</p>
-<h3><span class="step">10</span>Check possible coal routes</h3>
-<p>The scenario treats every active line equally. As a check, three BNSF routes described in a 2012 rail study were traced on the WSDOT lines. The study describes the Columbia Gorge and Stevens Pass as options for loaded trains and Stampede Pass for empty trains. Of the 101,522 residents, 39,127 live within 500 m of the Gorge and I-5 route. Another 16,836 are only near Stampede Pass, and 45,560 are near none of the three. These routes are a historical guide, not current train counts.</p>
-<h3>Why the PM2.5 screen gives different totals</h3>
-<p>This separate test uses grid concentrations directly, within 500 m of rail. It requires annual PM2.5 ≥ 5.5 µg/m³, 24-hour PM2.5 ≥ 21 µg/m³ and respiratory rank ≥ 8. The two thresholds are the 90th percentiles across 8,457 grid cells, not regulatory limits. It flags 121,882 residents, and 55,300 of them also have a very high score. Seventeen near-rail blocks beyond 3,536 m from a grid center are excluded.</p>
-<h3>What this cannot show</h3>
-<ol><li>How much coal dust reaches anyone. Train counts, wind and dust were not modeled.</li><li>That trains cause the pollution. Average PM2.5 is nearly the same in all three distance bands, and a 5 km grid cannot detect differences over 500 m.</li><li>Individual health. Ranks describe whole tracts, and the data cover different years.</li></ol>
-<h3>Data used</h3>
-<table><tr><th>Data</th><th>Used for</th></tr>
-<tr><td><a href="https://data.wsdot.wa.gov/arcgis/rest/services/Shared/RailData/FeatureServer/0">WSDOT rail lines</a></td><td>Active network and distance</td></tr>
-<tr><td><a href="https://www.arcgis.com/home/item.html?id=2bb508df8676499ca71eb99d4df467cc">OFM population 2026</a></td><td>Residents in each block</td></tr>
-<tr><td><a href="https://www.arcgis.com/home/item.html?id=ce7a907e56ce4b949b048123e0e7af09">DOH health disparities v3</a></td><td>PM2.5 and respiratory ranks</td></tr>
-<tr><td><a href="https://www.arcgis.com/home/item.html?id=e52f26831706482891792ae185fdef0d">Annual PM2.5</a> and <a href="https://www.arcgis.com/home/item.html?id=fe8720475c514cc593c60acff1959e9a">24-hour PM2.5</a></td><td>PM2.5 screen and decile test</td></tr>
-<tr><td><a href="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer">Census places</a></td><td>City totals</td></tr>
-<tr><td><a href="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/PUMA_TAD_TAZ_UGA_ZCTA/MapServer/1">Census ZIP areas, 2020</a></td><td>ZIP code search and totals. Each block belongs to the ZIP area that contains its point. One block falls outside every area.</td></tr>
-<tr><td><a href="https://www.arcgis.com/home/item.html?id=2b1977231086490a933ee8522dc85a76">OSPI schools</a> and <a href="https://www.arcgis.com/home/item.html?id=626cb2ca35c64ea1a2ac502c573e3ec9">DOH hospitals</a></td><td>Map context. They affect only the Layout 04 comparison.</td></tr>
-<tr><td><a href="https://www.worc.org/media/Heavy-Traffic-Ahead-web.pdf">Heavy Traffic Ahead, 2012</a></td><td>Possible coal routes. Prepared for the Western Organization of Resource Councils, citing the state freight rail plan.</td></tr></table>
-<p><a href="guide.pdf" target="_blank">Full methodology with ArcGIS Pro steps (PDF) ↗</a></p>
-</div>
-<div class="es" lang="es">
-<p>La pregunta es qué comunidades conviene revisar primero si circularan más trenes de carbón sin cubrir por las vías activas de Washington. El resultado ordena lugares para vigilar. No mide polvo de carbón ni predice enfermedades.</p>
-<h3><span class="step">1</span>Seleccionar las vías</h3>
-<p>La capa estatal de WSDOT incluye vías activas y abandonadas. Al conservar solo las activas quedan 303 líneas.</p>
-<h3><span class="step">2</span>Ubicar a los residentes</h3>
-<p>Las estimaciones estatales de población de 2026 cubren 158,093 manzanas censales. Cada manzana poblada se convierte en un punto con sus residentes estimados. El punto aproxima dónde vive la gente.</p>
-<h3><span class="step">3</span>Medir la distancia a la vía</h3>
-<p>A cada punto se le asigna la distancia en línea recta a la vía activa más cercana. Las 47,946 manzanas a menos de 2 km quedan en el estudio. Las más cercanas pesan más.</p>
-<table><tr><th>Distancia a la vía activa más cercana</th><th>Peso</th></tr><tr><td>Hasta 500 m</td><td>3</td></tr><tr><td>Más de 500 m hasta 1,000 m</td><td>2</td></tr><tr><td>Más de 1,000 m hasta 2,000 m</td><td>1</td></tr></table>
-<h3><span class="step">4</span>Añadir la contaminación por partículas finas</h3>
-<p>El Departamento de Ecología de Washington estimó el PM2.5 en una cuadrícula de 5 km. Combinó un modelo de pronóstico de NOAA con mediciones de monitores y excluyó los picos de humo de incendios. El Departamento de Salud (DOH) dio a cada zona censal los valores de su celda más poblada, combinó los niveles anuales y de 24 horas y asignó un rango de 1 a 10. Cada manzana recibe el rango de su zona censal.</p>
-<h3><span class="step">5</span>Añadir la enfermedad respiratoria</h3>
-<p>DOH también ordena las zonas censales de 1 a 10 según la tasa, ajustada por edad, de visitas a urgencias por enfermedades respiratorias relacionadas con la calidad del aire en 2023. Cada manzana recibe el rango de su zona censal.</p>
-<h3><span class="step">6</span>Calcular el puntaje</h3>
-<p class="formula"><strong>Prioridad = peso de distancia × (rango de PM2.5 + rango respiratorio) ÷ 2</strong></p>
-<p class="formula"><strong>Ejemplo · Seattle</strong><br>Una manzana a 85 m de la vía tiene rango 7 de PM2.5 y rango respiratorio 10. El promedio es 8.5. Al multiplicar por 3 resulta <strong>25.5 de 30 · Muy alta</strong>.</p>
-<table><tr><th>Nivel</th><th>Puntaje</th></tr><tr><td><i style="background:#78bdb5"></i>Muy baja</td><td>1 a 6</td></tr><tr><td><i style="background:#207989"></i>Baja</td><td>Más de 6 hasta 12</td></tr><tr><td><i style="background:#e6a326"></i>Moderada</td><td>Más de 12 hasta 18</td></tr><tr><td><i style="background:#d95821"></i>Alta</td><td>Más de 18 hasta 24</td></tr><tr><td><i style="background:#941338"></i>Muy alta</td><td>Más de 24 hasta 30</td></tr></table>
-<p>Solo las manzanas a menos de 500 m pueden llegar a muy alta, porque la franja siguiente tiene un máximo de 20. Eso resulta de los pesos. No es una distancia segura descubierta.</p>
-<h3><span class="step">7</span>Comparar cantidades y porcentajes</h3>
-<p>Las ciudades grandes tienen cantidades altas en parte por su tamaño. El porcentaje divide los residentes en prioridad muy alta entre todos los que viven a menos de 500 m de la vía. Tacoma tiene la cantidad más alta, 29,830, que es el 63% de sus residentes cercanos. Yakima tiene 16,868, el 87%. Todos en una zona censal reciben los mismos dos rangos, así que un lugar pequeño dentro de una o dos zonas puede llegar al 100%.</p>
-<h3><span class="step">8</span>Poner a prueba los supuestos</h3>
-<p>Las distancias, los pesos y el límite son decisiones. Ocho pruebas de sensibilidad cambian una a la vez. Una novena comparación usa la fórmula del Layout 04, que añade adultos mayores, escuelas y hospitales.</p>
-<table><tr><th>Qué muestran las pruebas</th><th>Residentes</th></tr><tr><td>Resultado principal</td><td>101,522</td></tr><tr><td>Cambiar la distancia a 250 m o 750 m</td><td>46,403 o 161,543</td></tr><tr><td>Subir el límite a más de 25.5</td><td>10,233</td></tr><tr><td>Reordenar el PM2.5 en deciles</td><td>231,026</td></tr></table>
-<p>Los totales dependen mucho de estas decisiones. Los lugares principales son más estables. Tacoma, Seattle, Yakima, Spokane y Auburn ocupan los cinco primeros puestos en la mayoría de las pruebas.</p>
-<h3><span class="step">9</span>Poner ambos rangos en la misma escala</h3>
-<p>El rango respiratorio divide las zonas censales en diez grupos de tamaño similar. El rango de PM2.5 usa intervalos fijos de concentración, y solo 72 de 1,772 zonas llegan a 8 o más. La prueba de deciles promedia los percentiles anual y de 24 horas de cada zona y luego las divide en décimos. Spokane es la que más sube, de 8,564 a 26,516 residentes.</p>
-<h3><span class="step">10</span>Revisar posibles rutas de carbón</h3>
-<p>El escenario trata igual a todas las vías activas. Como revisión, se trazaron sobre las líneas de WSDOT tres rutas de BNSF descritas en un estudio ferroviario de 2012. El estudio describe Columbia Gorge y Stevens Pass como opciones para trenes cargados y Stampede Pass para trenes vacíos. De los 101,522 residentes, 39,127 viven a menos de 500 m de la ruta Gorge e I-5. Otros 16,836 están solo cerca de Stampede Pass y 45,560 no están cerca de ninguna. Estas rutas son una guía histórica, no conteos actuales de trenes.</p>
-<h3>Por qué el filtro de PM2.5 da totales distintos</h3>
-<p>Esta prueba aparte usa directamente las concentraciones de la cuadrícula, a menos de 500 m de la vía. Exige PM2.5 anual ≥ 5.5 µg/m³, PM2.5 de 24 horas ≥ 21 µg/m³ y rango respiratorio ≥ 8. Los dos umbrales son los percentiles 90 de 8,457 celdas, no límites regulatorios. Señala a 121,882 residentes, y 55,300 de ellos también tienen un puntaje muy alto. Se excluyen diecisiete manzanas cercanas a vías que están a más de 3,536 m del centro de una celda.</p>
-<h3>Lo que esto no puede mostrar</h3>
-<ol><li>Cuánto polvo de carbón llega a las personas. No se modelaron conteos de trenes, viento ni polvo.</li><li>Que los trenes causen la contaminación. El PM2.5 promedio es casi igual en las tres franjas, y una cuadrícula de 5 km no detecta diferencias en 500 m.</li><li>La salud individual. Los rangos describen zonas censales completas y los datos son de años distintos.</li></ol>
-<h3>Datos utilizados</h3>
-<table><tr><th>Datos</th><th>Uso</th></tr>
-<tr><td><a href="https://data.wsdot.wa.gov/arcgis/rest/services/Shared/RailData/FeatureServer/0">Vías de WSDOT</a></td><td>Red activa y distancia</td></tr>
-<tr><td><a href="https://www.arcgis.com/home/item.html?id=2bb508df8676499ca71eb99d4df467cc">Población OFM 2026</a></td><td>Residentes de cada manzana</td></tr>
-<tr><td><a href="https://www.arcgis.com/home/item.html?id=ce7a907e56ce4b949b048123e0e7af09">Disparidades de salud v3 de DOH</a></td><td>Rangos de PM2.5 y respiratorio</td></tr>
-<tr><td><a href="https://www.arcgis.com/home/item.html?id=e52f26831706482891792ae185fdef0d">PM2.5 anual</a> y <a href="https://www.arcgis.com/home/item.html?id=fe8720475c514cc593c60acff1959e9a">PM2.5 de 24 horas</a></td><td>Filtro de PM2.5 y prueba de deciles</td></tr>
-<tr><td><a href="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer">Lugares del Censo</a></td><td>Totales por ciudad</td></tr>
-<tr><td><a href="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/PUMA_TAD_TAZ_UGA_ZCTA/MapServer/1">Áreas ZIP del Censo, 2020</a></td><td>Búsqueda y totales por código ZIP. Cada manzana pertenece al área ZIP que contiene su punto. Una manzana queda fuera de todas.</td></tr>
-<tr><td><a href="https://www.arcgis.com/home/item.html?id=2b1977231086490a933ee8522dc85a76">Escuelas de OSPI</a> y <a href="https://www.arcgis.com/home/item.html?id=626cb2ca35c64ea1a2ac502c573e3ec9">hospitales de DOH</a></td><td>Contexto del mapa. Solo afectan la comparación con el Layout 04.</td></tr>
-<tr><td><a href="https://www.worc.org/media/Heavy-Traffic-Ahead-web.pdf">Heavy Traffic Ahead, 2012</a></td><td>Posibles rutas de carbón. Preparado para el Western Organization of Resource Councils, con cita del plan estatal de carga ferroviaria.</td></tr>
-</table>
-<p><a href="guide.pdf" target="_blank">Metodología completa con pasos de ArcGIS Pro (PDF, en inglés) ↗</a></p>
-</div></dialog></body></html>
+<section class="res" id="words"><div class="title">What do these words mean?</div>
+<details><summary>PM2.5, or air particles</summary><p>Tiny particles from smoke, engines, industry and dust. They are much thinner than a hair, so they can go deep into the lungs.</p><p>The state gives each area a number from 1 to 10. A 10 means the most particles.</p></details>
+<details><summary>Breathing number</summary><p>It ranks how often people in the area went to the emergency room for breathing problems linked to air quality in 2023. A 10 is among the highest in the state.</p></details>
+<details><summary>Priority</summary><p>It combines three things: how close people live to the tracks, air particles and breathing problems. Dark red means very high, so check there first.</p></details>
+<details><summary>Stress test, or repeat check</summary><p>It has nothing to do with personal stress. We change the rules of the calculation 8 ways and look again. If a place stays in the top group, the result depends less on the rules we chose.</p></details>
+<details><summary>Proposed coal train routes</summary><p>Three routes where this project proposes coal trains would run. All three use <b>tracks that already exist</b>. No new tracks are proposed.</p><p>A 2012 study described them. They are not an approved plan or a count of trains running today.</p></details>
+<details><summary>Dots and blue bands</summary><p>Each dot is a census block, often about the size of a city block, where people live. The blue bands show distance from the tracks, up to 1.2 miles (2 km).</p></details>
+<div class="title">How can I use this?</div>
+<ul><li>See whether your area is in the group to check first.</li><li>Share your area’s page at a community or council meeting.</li><li>Ask your health department about air monitoring near the tracks.</li><li>See today’s air quality at <a href="https://www.airnow.gov/" target="_blank" rel="noopener">AirNow</a>. This map does not show live air.</li></ul></section>
+<div class="actions"><button id="openCompare" class="pro">Compare two places</button><button id="copy">Copy link to this view</button><button id="csvCity" class="pro">Download cities (CSV)</button><button id="csvZip" class="pro">Download ZIP codes (CSV)</button></div><p id="copied" role="status"></p>
+</aside></main>
+<dialog id="who" aria-labelledby="whoTitle"><h2 id="whoTitle">Who is using the map?</h2><div class="cards"><button id="pick-residents"><b>I am a resident</b><span>See what the map says about my area, in plain words.</span></button><button id="pick-health"><b>I work in public health</b><span>See formulas, layers, sources, tests and downloads.</span></button></div><p class="fine">You can switch at any time at the top of the page. This is a student project, not an official Health Department site.</p></dialog>
+<dialog id="help" aria-labelledby="helpTitle"><button id="closeHelp" class="x" aria-label="Close">×</button><h2 id="helpTitle">What each button does</h2>
+<table><tr><th>Button</th><th>What it does</th></tr>
+<tr><td>Residents / Health Department</td><td>Switches between plain words and the technical view.</td></tr>
+<tr><td>Search</td><td>Finds a city, ZIP code or street address.</td></tr>
+<tr><td>+ &nbsp; − &nbsp; ⌂</td><td>Zoom in, zoom out, show all of Washington.</td></tr>
+<tr><td>Map layers</td><td>Changes the background map. Shows or hides railroads, distance bands, proposed coal routes, schools and hospitals.</td></tr>
+<tr><td>A dot on the map</td><td>Shows the result for that block and what makes it up.</td></tr>
+<tr><td>Copy link to this view</td><td>Copies a link that opens the same place. Addresses are not included.</td></tr>
+<tr class="pro"><td>Priority score</td><td>Main result. Combines distance, PM2.5 and respiratory ranks.</td></tr>
+<tr class="pro"><td>PM2.5 screen</td><td>Finds blocks that pass fixed PM2.5 and respiratory cutoffs.</td></tr>
+<tr class="pro"><td>Stress tests</td><td>Repeats the main result with one rule changed.</td></tr>
+<tr class="pro"><td>Residents / Share</td><td>Lists places by number of residents or by percentage.</td></tr>
+<tr class="pro"><td>Compare two places</td><td>Shows two cities or ZIP codes side by side.</td></tr>
+<tr class="pro"><td>Download</td><td>Saves the totals as a table for Excel.</td></tr>
+<tr class="pro"><td>Formulas and sources</td><td>Lists each formula, layer and data source.</td></tr></table>
+<div class="actions"><button id="changeView">Choose a view</button></div></dialog>
+<dialog id="compare" aria-labelledby="compareTitle"><button id="closeCompare" class="x" aria-label="Close">×</button><h2 id="compareTitle">Compare two places</h2>
+<form id="compareForm" class="pair"><label><span>First city or ZIP code</span><input id="a1" list="areas" autocomplete="off"></label><label><span>Second city or ZIP code</span><input id="a2" list="areas" autocomplete="off"></label><button>Compare</button></form><div id="compared" aria-live="polite"></div></dialog>
+<dialog id="info" aria-labelledby="methodTitle" onclose="this.scrollTop=0"><button id="close" class="x" aria-label="Close">×</button><h2 id="methodTitle">Formulas, layers and sources</h2>
+<h3>Formulas</h3>
+<div class="f"><h4>1. Distance band</h4><p class="formula">d ≤ 500 m → 3 &nbsp;·&nbsp; 500 &lt; d ≤ 1,000 m → 2 &nbsp;·&nbsp; 1,000 &lt; d ≤ 2,000 m → 1</p><p>d is the planar distance from the block point to the nearest active line, in a Washington Lambert conformal conic projection.</p></div>
+<div class="f"><h4>2. Priority score</h4><p class="formula">Score = Band × (PM2.5 rank + Respiratory rank) ÷ 2</p><p>Range 1–30. Very low ≤ 6, low ≤ 12, moderate ≤ 18, high ≤ 24, very high &gt; 24. Only band 3 can exceed 24.</p></div>
+<div class="f"><h4>3. Share very high</h4><p class="formula">Share = residents with score &gt; 24 ÷ residents with d ≤ 500 m × 100</p></div>
+<div class="f"><h4>4. Average rank for a city or ZIP</h4><p class="formula">Σ(residents × rank) ÷ Σ residents, where d ≤ 500 m</p></div>
+<div class="f"><h4>5. PM2.5 screen</h4><p class="formula">d ≤ 500 m AND annual ≥ 5.5 AND 24-hour ≥ 21 AND respiratory rank ≥ 8</p><p>The PM2.5 cutoffs are the 90th percentiles of 8,457 grid cells, in µg/m³. They are not regulatory limits. The default view requires all four conditions.</p></div>
+<div class="f"><h4>6. PM2.5 decile</h4><p class="formula">P = (percentile of annual + percentile of 24-hour) ÷ 2, then tenths of 1,772 tracts</p><p>The decile replaces the PM2.5 rank in formula 2.</p></div>
+<div class="f"><h4>7. Layout 04 comparison</h4><p class="formula">Band × min(10, 0.4 PM2.5 + 0.4 respiratory + 0.2 age 65+ + 0.5 school + 0.5 hospital)</p><p>PM2.5, respiratory and age are ranks. A school or hospital counts once if it is within 500 m of the block point.</p></div>
+<h3>Stress test rules</h3>
+<table><thead><tr><th>Test</th><th>Rule</th><th>Residents</th></tr></thead><tbody id="testRules"></tbody></table>
+<h3>Layers and sources</h3>
+<div class="scroll"><table><tr><th>Layer</th><th>Data used</th><th>Used for</th><th>Source</th></tr>
+<tr><td>Active railroads</td><td>Lines, 1:24,000. <code>Status = 'Active'</code>, 303 features</td><td>Distance band</td><td><a href="https://data.wsdot.wa.gov/arcgis/rest/services/Shared/RailData/FeatureServer/0" target="_blank" rel="noopener">WSDOT rail lines</a></td></tr>
+<tr><td>Census blocks and population</td><td>Block points, <code>POP2026</code></td><td>Unit of analysis, resident totals</td><td><a href="https://www.arcgis.com/home/item.html?id=2bb508df8676499ca71eb99d4df467cc" target="_blank" rel="noopener">OFM small area estimates, 2026</a></td></tr>
+<tr><td>PM2.5 rank</td><td>Census tracts, rank 1–10, 2022–2024 data</td><td>Priority score</td><td><a href="https://www.arcgis.com/home/item.html?id=ce7a907e56ce4b949b048123e0e7af09" target="_blank" rel="noopener">DOH Environmental Health Disparities v3</a></td></tr>
+<tr><td>Respiratory rank</td><td>Census tracts, rank 1–10, emergency visits in 2023</td><td>Priority score, PM2.5 screen</td><td><a href="https://www.arcgis.com/home/item.html?id=ce7a907e56ce4b949b048123e0e7af09" target="_blank" rel="noopener">DOH Environmental Health Disparities v3</a></td></tr>
+<tr><td>Annual PM2.5</td><td>5 km grid, 2022–2024 mean, µg/m³</td><td>PM2.5 screen, decile test</td><td><a href="https://www.arcgis.com/home/item.html?id=e52f26831706482891792ae185fdef0d" target="_blank" rel="noopener">Ecology and DOH, annual</a></td></tr>
+<tr><td>24-hour PM2.5</td><td>5 km grid, 98th percentile, µg/m³</td><td>PM2.5 screen, decile test</td><td><a href="https://www.arcgis.com/home/item.html?id=fe8720475c514cc593c60acff1959e9a" target="_blank" rel="noopener">Ecology and DOH, 24-hour</a></td></tr>
+<tr><td>Cities and communities</td><td>Census place polygons</td><td>Totals by place</td><td><a href="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer" target="_blank" rel="noopener">Census TIGERweb places</a></td></tr>
+<tr><td>ZIP areas</td><td>2020 ZCTA polygons</td><td>Search, totals by ZIP</td><td><a href="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/PUMA_TAD_TAZ_UGA_ZCTA/MapServer/1" target="_blank" rel="noopener">Census TIGERweb ZCTAs</a></td></tr>
+<tr><td>Schools</td><td>Public school points</td><td>Map context, Layout 04 test</td><td><a href="https://www.arcgis.com/home/item.html?id=2b1977231086490a933ee8522dc85a76" target="_blank" rel="noopener">OSPI</a></td></tr>
+<tr><td>Hospitals</td><td>Hospital points</td><td>Map context, Layout 04 test</td><td><a href="https://www.arcgis.com/home/item.html?id=626cb2ca35c64ea1a2ac502c573e3ec9" target="_blank" rel="noopener">DOH</a></td></tr>
+<tr><td>Residents aged 65 and older</td><td>Census tracts, 2020–24 estimates, table B01001</td><td>Layout 04 test</td><td><a href="https://data.census.gov/table/ACSDT5Y2024.B01001" target="_blank" rel="noopener">Census ACS</a></td></tr>
+<tr><td>Proposed coal routes</td><td>Three proposed BNSF routes on existing track, traced as shortest paths on active WSDOT lines</td><td>Route comparison</td><td><a href="https://www.worc.org/media/Heavy-Traffic-Ahead-web.pdf" target="_blank" rel="noopener">Heavy Traffic Ahead, 2012</a>, prepared for the Western Organization of Resource Councils</td></tr>
+</table></div>
+<h3>Technical notes</h3>
+<ul><li>Blocks join to tracts by the first 11 digits of the block ID. All 47,946 study blocks matched.</li>
+<li>DOH gives each tract the PM2.5 values of its most populated grid cell. The project uses the published rank and did not create it.</li>
+<li>The PM2.5 rank uses fixed concentration intervals, but the respiratory rank uses deciles. The decile test puts both on a relative scale.</li>
+<li>Each block takes the PM2.5 values of its nearest grid point for the screen. Seventeen near-rail blocks more than 3,536 m from a grid point are excluded.</li>
+<li>Places and ZIP areas are assigned by block point. One block falls outside every ZIP area.</li>
+<li>A 5 km grid cannot show differences over 500 m. Mean annual PM2.5 is 5.28, 5.33 and 5.28 µg/m³ from the nearest band to the farthest.</li>
+<li>The weights and cutoff are project choices. Coal dust, wind, train counts and personal exposure were not modeled.</li></ul></dialog></body></html>
