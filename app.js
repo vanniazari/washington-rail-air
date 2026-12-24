@@ -10,6 +10,8 @@ let view,Extent,rows,state,rail,rings,visible=[],mode=0,focus=-1,center=xy(-120.
 // area is null for the whole state, or {kind:'city'|'zip', id}. pin is a searched address.
 let area=null,pin=null,zips=null,zipLoad=null,zipPath=null,base='light',safe=false;
 const NONE='Outside Census places';
+// Places with no populated block in the study: name -> [lon, lat, metres from the place edge to active rail].
+let away={};
 const palettes=[['#78bdb5','#207989','#e6a326','#d95821','#941338'],['#ecd95a','#b3a772','#7f7c75','#4a546c','#00204d']];
 const cmpSets=[['#8fa6af','#e6a326','#207989','#941338'],['#9aa3a8','#e69f00','#56b4e9','#00204d']];
 const pmSets=[['#738d9b','#a41954'],['#9aa3a8','#00204d']];
@@ -24,7 +26,7 @@ const roads=[['loaded','Gorge and I-5','#6a3fb0','Gorge e I-5'],['ret','Stampede
 const hit=(r,i)=>r[14]>>i&1,passed=r=>{let n=0;for(let i=1;i<9;i++)n+=hit(r,i);return n};
 const places=[['Seattle',-122.33,47.61,12,-7],['Tacoma',-122.44,47.25,-67,9],['Spokane',-117.42,47.66,-74,-13],['Yakima',-120.51,46.6,-60,-9],['Vancouver',-122.67,45.64,8,-12],['Bellingham',-122.48,48.75,11,5],['Tri-Cities',-119.2,46.23,10,18],['Wenatchee',-120.31,47.42,9,-8]];
 const icon=color=>'<i style="background:'+color+'"></i>';
-const short=n=>n===NONE?'Outside cities and towns':n.replace(/ (city|town|CDP)$/,'');
+const short=n=>n===NONE?'Other unincorporated areas':n==='Clear Lake CDP'?'Clear Lake (Pierce County)':n.replace(/ (city|town|CDP)$/,'');
 const label=a=>a.kind==='zip'?'ZIP '+a.id:short(a.id);
 const inArea=(r,a=area)=>!a||r[a.kind==='zip'?17:2]===a.id;
 const pct=(n,d)=>d?Math.round(100*n/d)+'%':'—';
@@ -69,6 +71,7 @@ function fit(){
  if(!rows)return;
  if(pin)return show([pin.x],[pin.y],900);
  if(area&&area.kind==='zip'&&zips&&zips[area.id]){const p=zips[area.id].flat().map(v=>xy(...v));return show(p.map(v=>v[0]),p.map(v=>v[1]),500)}
+ if(area&&area.kind==='city'&&away[area.id]){const [lon,lat,d]=away[area.id],p=xy(lon,lat);return show([p[0]],[p[1]],Math.max(9000,d*2.2))}
  const a=area?rows.filter(r=>inArea(r)):[];
  if(a.length)return show(a.map(r=>r.x),a.map(r=>r.y));
  show([xy(-124.92,46)[0],xy(-116.82,46)[0]],[xy(-120,45.49)[1],xy(-120,49.04)[1]])
@@ -125,6 +128,13 @@ function totals(kind){
  }
  return table[kind]=m
 }
+const kindOf=id=>/ CDP$/.test(id)?'Unincorporated community':'';
+// Explains why a real place has no result, and how far it is from active rail.
+function outside(){
+ const v=area.kind==='city'&&away[area.id];if(!v)return'';
+ const d=pro()?(v[2]/1000).toFixed(1)+' km':'about '+(v[2]/1609).toFixed(1)+' miles';
+ return'<p>'+(v[2]>2000?'The nearest active railroad is <b>'+d+'</b> from the edge of '+esc(label(area))+'.':'An active railroad comes within <b>'+d+'</b> of the edge of '+esc(label(area))+', but no populated block point there is within 2 km of the tracks.')+'</p><p class="fine">No result does not mean the air is clean. It only means this map did not study this place.</p>'
+}
 const get=a=>totals(a.kind).get(a.id);
 const survive=t=>t.test.slice(1,9).filter(v=>v>=.5).length;
 const bar=(name,value,max,text)=>'<div class="bar"><span>'+name+'</span><div aria-hidden="true"><u style="width:'+Math.min(100,100*value/max)+'%"></u></div><b>'+text+'</b></div>';
@@ -138,10 +148,10 @@ function profile(){
   box.innerHTML='<h2>'+'Key finding'+'</h2><p>'+('About <b>'+about+' people</b> live in very high priority areas near active rail. '+link(top[0])+' has the most, with '+fmt(top[1].test[0])+'. In '+link('Yakima city')+', '+pct(get({kind:'city',id:'Yakima city'}).test[0],get({kind:'city',id:'Yakima city'}).near)+' of residents near rail are in these areas.')+'</p><p class="fine">'+'This shows where to look first. It does not measure coal dust or predict illness.'+'</p>';
   box.querySelectorAll('[data-city]').forEach(b=>b.onclick=()=>pick({kind:'city',id:b.dataset.city}));return
  }
- const t=get(area),title='<h2>'+esc(label(area))+'</h2>';
- if(!t){box.innerHTML=title+'<p>'+'No populated census blocks here are within 2 km of an active railroad, so this area is outside the study.'+'</p>';return}
+ const t=get(area),title='<h2>'+esc(label(area))+'</h2>'+(area.kind==='city'&&kindOf(area.id)?'<p class="fine">'+kindOf(area.id)+'</p>':'');
+ if(!t){box.innerHTML=title+'<p>'+'No populated census blocks here are within 2 km of an active railroad, so this area is outside the study.'+'</p>'+outside();return}
  const n=survive(t),near=t.near>=.5,list=[...totals(area.kind)].filter(v=>v[0]!==NONE&&v[1].test[0]>=.5).sort((a,b)=>b[1].test[0]-a[1].test[0]),rank=list.findIndex(v=>v[0]===area.id)+1;
- let h=title+'<p class="lead">'+(area.kind==='city'&&area.id!==NONE?esc(t.county)+' County'+' · ':'')+(rank?('No. '+rank+' of '+list.length+(area.kind==='zip'?' ZIP codes':' places')+' with very high residents'):'No very high priority blocks')+'</p>';
+ let h=title+'<p class="lead">'+(area.kind==='city'&&area.id!==NONE?esc(t.county)+' County'+' · ':'')+(rank?('No. '+rank+' of '+list.length+(area.kind==='zip'?' ZIP codes':' places')+' with very high residents'):t.test[0]>=.5?'Census blocks outside every city, town and named community':'No very high priority blocks')+'</p>';
  h+='<dl><div><dt>'+'Residents within 500 m of rail'+'</dt><dd>'+fmt(t.near)+'</dd></div><div><dt>'+'In very high priority blocks'+'</dt><dd>'+fmt(t.test[0])+(near?' · '+pct(t.test[0],t.near):'')+'</dd></div></dl>';
  if(near){
   h+='<h3>'+'Average ranks near rail'+'</h3>'+bar('PM2.5',t.pm/t.near,10,(t.pm/t.near).toFixed(1)+'/10')+bar('Respiratory',t.resp/t.near,10,(t.resp/t.near).toFixed(1)+'/10');
@@ -165,8 +175,8 @@ function plainProfile(box){
   const all=rows.reduce((n,r)=>n+(hit(r,0)?r[4]:0),0);
   h='<h2>What is this map for?</h2><p>It shows which places near railroads should be checked first if more uncovered coal trains ran through Washington.</p><p>About <b>'+people(all)+' people</b> live in the areas to check first, shown in dark red.</p><p class="fine">It does not say that your air is unsafe today, or that trains made anyone sick.</p>'
  }else{
-  const t=get(area);h='<h2>'+esc(label(area))+'</h2>';
-  if(!t)h+='<p>We found no homes here within 1.2 miles (2 km) of an active railroad, so this map has no result for this area.</p>';
+  const t=get(area);h='<h2>'+esc(label(area))+'</h2>'+(area.kind==='city'&&kindOf(area.id)?'<p class="fine">'+kindOf(area.id)+'</p>':'');
+  if(!t)h+='<p>We found no homes here within 1.2 miles (2 km) of an active railroad, so this map has no result for this area.</p>'+outside();
   else if(t.near<.5)h+='<p>People here live more than 0.3 mile (500 m) from the tracks. None are in the group to check first.</p>';
   else{
    const v=t.test[0],pm=t.pm/t.near,re=t.resp/t.near,n=survive(t),road=roads.map((r,i)=>[r[1],t.road[i]]).filter(r=>r[1]>=.5);
@@ -259,10 +269,42 @@ function fill(f){$('filter').replaceChildren(...(mode===2?tests.map(testName):mo
 /* ---------- Search by city, ZIP code or address ---------- */
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
 const say=(t,bad)=>{$('found').textContent=t;$('found').className=bad?'bad':''};
-const loadZips=()=>zipLoad||(zipLoad=fetch('zips.json').then(r=>{if(!r.ok)throw Error('zips');return r.json()}).then(z=>{zips=z;options()}).catch(e=>{zipLoad=null;throw e}));
+const loadZips=()=>zipLoad||(zipLoad=fetch('zips.json').then(r=>{if(!r.ok)throw Error('zips');return r.json()}).then(z=>{zips=z}).catch(e=>{zipLoad=null;throw e}));
 const cityList=()=>[...totals('city').keys()].filter(n=>n!==NONE).sort();
-function options(){
- $('areas').replaceChildren(...cityList().map(n=>new Option(short(n))),...(zips?Object.keys(zips).map(z=>new Option(z)):[]))
+// Predictive search. Nothing opens on click; matches appear only after two typed characters.
+function matches(text){
+ const p=plain(text).replace(/^zip /,'');if(p.length<2)return[];
+ if(/^\d+$/.test(p))return zips?Object.keys(zips).filter(z=>z.startsWith(p)).slice(0,6).map(z=>[z,'ZIP code']):[];
+ const score=n=>{const v=plain(short(n));return v===p?0:v.startsWith(p)?1:v.includes(' '+p)||v.includes('-'+p)?2:9};
+ return[...cityList(),...Object.keys(away)].map(n=>[n,score(n)]).filter(v=>v[1]<9).sort((a,b)=>a[1]-b[1]||short(a[0]).localeCompare(short(b[0]))).slice(0,6).map(([n])=>[short(n),away[n]?'Outside study area':/ CDP$/.test(n)?'Unincorporated':''])
+}
+function predict(input,choose){
+ const ul=document.createElement('ul');let list=[],at=0,typed='';
+ ul.className='suggest';ul.id=input.id+'List';ul.setAttribute('role','listbox');ul.setAttribute('aria-label','Suggestions');ul.hidden=true;input.parentElement.append(ul);
+ for(const [k,v] of [['role','combobox'],['aria-autocomplete','list'],['aria-expanded','false'],['aria-controls',ul.id]])input.setAttribute(k,v);
+ const close=()=>{ul.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant')};
+ const mark=()=>{[...ul.children].forEach((li,i)=>li.setAttribute('aria-selected',i===at));input.setAttribute('aria-activedescendant',ul.id+at)};
+ const take=i=>{const v=list[i][0];input.value=v;list=[];close();choose(v)};
+ const open=()=>{
+  typed=input.value;list=matches(typed);at=0;if(!list.length)return close();
+  const p=plain(typed).replace(/^zip /,'');
+  ul.replaceChildren(...list.map(([name,kind],i)=>{
+   const li=document.createElement('li'),k=name.toLowerCase().indexOf(p);li.id=ul.id+i;li.setAttribute('role','option');
+   li.innerHTML='<span>'+(k<0?esc(name):esc(name.slice(0,k))+'<b>'+esc(name.slice(k,k+p.length))+'</b>'+esc(name.slice(k+p.length)))+'</span>'+(kind?'<small>'+kind+'</small>':'');
+   li.onpointerdown=e=>e.preventDefault();li.onclick=e=>{e.preventDefault();take(i)};return li}));
+  ul.style.left=input.offsetLeft+'px';ul.style.top=input.offsetTop+input.offsetHeight+3+'px';ul.style.width=Math.max(input.offsetWidth,230)+'px';
+  ul.hidden=false;input.setAttribute('aria-expanded','true');mark()
+ };
+ input.addEventListener('input',()=>{const t=input.value;open();if(/^\d{2,5}$/.test(t.trim())&&!zips)loadZips().then(()=>{if(input.value===t&&document.activeElement===input)open()}).catch(()=>{})});
+ input.addEventListener('blur',close);
+ input.addEventListener('keydown',e=>{
+  if(ul.hidden)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){at=(at+(e.key==='ArrowDown'?1:list.length-1))%list.length;mark();e.preventDefault()}
+  else if(e.key==='Enter'){take(at);e.preventDefault()}
+  else if(e.key==='Escape'){close();e.preventDefault();e.stopPropagation()}
+ });
+ // The Search button completes a partial name with the best match.
+ return()=>{const v=list.length&&input.value===typed?list[at][0]:input.value;list=[];close();return v}
 }
 async function resolve(q){
  // Returns an area, or an object with a message when nothing matches.
@@ -270,12 +312,12 @@ async function resolve(q){
  if(zip){await loadZips();const z=zip[1];
   if(zips[z])return{kind:'zip',id:z};
   return{error:/^(98|99[0-4])/.test(z)?('No Census ZIP area for '+z+'. It may be only for PO boxes. Try a nearby ZIP code.'):(z+' is not a Washington ZIP code.')}}
- const p=plain(q).replace(/ (wa|washington)$/,''),all=cityList(),exact=all.find(n=>plain(short(n))===p||plain(n)===p);
+ const p=plain(q).replace(/ (wa|washington)$/,''),all=[...cityList(),...Object.keys(away)],exact=all.find(n=>plain(short(n))===p||plain(n)===p);
  if(exact)return{kind:'city',id:exact};
  const some=all.filter(n=>plain(n).startsWith(p));
  if(some.length===1)return{kind:'city',id:some[0]};
  if(/\d/.test(p)&&/[a-z]/.test(p))return{address:q};
- return{error:some.length?'Several matches: '+some.slice(0,5).map(short).join(', '):'No match. Enter a city near rail, a 5-digit ZIP code or a full street address.'}
+ return{error:some.length?'Several matches: '+some.slice(0,5).map(short).join(', '):'No match. Enter a Washington city or community, a 5-digit ZIP code or a full street address.'}
 }
 let calls=0;
 function geocode(q){
@@ -369,7 +411,8 @@ $('csvCity').onclick=()=>download('city');$('csvZip').onclick=()=>download('zip'
 $('technical').onclick=()=>$('info').showModal();$('close').onclick=()=>$('info').close();
 $('helpOpen').onclick=()=>$('help').showModal();$('closeHelp').onclick=()=>$('help').close();$('changeView').onclick=()=>{$('help').close();$('who').showModal()};
 $('openCompare').onclick=openCompare;$('closeCompare').onclick=()=>$('compare').close();$('a1').onchange=$('a2').onchange=compare;$('compareForm').onsubmit=e=>{e.preventDefault();compare()};
-$('searchForm').onsubmit=e=>{e.preventDefault();search($('search').value)};$('search').onfocus=()=>loadZips().catch(()=>{});
+const typedPlace=predict($('search'),v=>search(v));for(const k of ['a1','a2'])predict($(k),()=>compare());
+$('searchForm').onsubmit=e=>{e.preventDefault();search(typedPlace())};$('search').onfocus=()=>loadZips().catch(()=>{});
 $('score').onclick=()=>method(0);$('pm').onclick=()=>method(1);$('stress').onclick=()=>method(2);
 for(const [id,v] of [['bycount',false],['byshare',true]])$(id).onclick=()=>{byShare=v;$('bycount').setAttribute('aria-pressed',!v);$('byshare').setAttribute('aria-pressed',v);update()};
 $('place').onchange=e=>pick(e.target.value?{kind:'city',id:e.target.value}:null);$('filter').onchange=()=>{focus=-1;update()};$('home').onclick=()=>pick(null);
@@ -387,13 +430,15 @@ $('map').addEventListener('keydown',e=>{
 new ResizeObserver(redraw).observe(c);
 async function start(){
  if(innerWidth<=800)$('layers').open=false;
- const data=await Promise.all(['blocks','state','rail','2000','1000','500','routes','sites','tests'].map(async n=>{let r=await fetch(n+'.json');if(!r.ok)throw Error(n);return r.json()}));
+ const data=await Promise.all(['blocks','state','rail','2000','1000','500','routes','sites','tests','away'].map(async n=>{let r=await fetch(n+'.json');if(!r.ok)throw Error(n);return r.json()}));
  rows=data[0];for(let r of rows){[r.x,r.y]=xy(r[0],r[1]);r.level=Math.ceil(r[9]/6)-1}
  state=path(data[1].flat());rail=path(data[2]);rings=data.slice(3,6).map(v=>path(v.flat()));
- routes=roads.map(v=>path(data[6][v[0]]));sites=data[7];for(const s of sites)[s.x,s.y]=xy(s[0],s[1]);tests=data[8];
- for(const n of [...cityList(),NONE])$('place').add(new Option(short(n),n));
+ routes=roads.map(v=>path(data[6][v[0]]));sites=data[7];for(const s of sites)[s.x,s.y]=xy(s[0],s[1]);tests=data[8];away=data[9];
+ const cdp=n=>/ CDP$/.test(n),far=Object.keys(away);
+ for(const [title,list] of [['Cities and towns',cityList().filter(n=>!cdp(n))],['Unincorporated communities',[...cityList().filter(cdp),NONE]],['Cities outside the study area',far.filter(n=>!cdp(n))],['Unincorporated, outside the study area',far.filter(cdp)]]){
+  const g=document.createElement('optgroup');g.label=title;g.append(...list.map(n=>new Option(short(n),n)));$('place').append(g)}
  $('testRules').innerHTML=tests.map(t=>'<tr><td>'+t.test+'</td><td>'+t.change+'</td><td>'+fmt(t.residents)+'</td></tr>').join('');
- options();await restore();$('status').hidden=true;loadZips().catch(()=>{});
+ await restore();$('status').hidden=true;loadZips().catch(()=>{});
  window.addEventListener('hashchange',restore);
  try{
  if(!window.$arcgis)await new Promise((ok,no)=>{let i=setInterval(()=>{if(window.$arcgis){clearInterval(i);ok()}},100);setTimeout(()=>{clearInterval(i);no()},16000)});

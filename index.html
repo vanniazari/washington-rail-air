@@ -28,7 +28,7 @@
 <p class="res">Type your city, ZIP code or address to find out.</p>
 <p class="pro">Screening of populated census blocks within 2 km of active rail, for a scenario with more uncovered coal trains.</p>
 <form id="searchForm" role="search"><label class="title" for="search">Search city, ZIP code or address</label>
-<div class="searchrow"><input id="search" list="areas" autocomplete="off" placeholder="Tacoma or 98404"><button>Search</button></div><datalist id="areas"></datalist>
+<div class="searchrow"><input id="search" autocomplete="off" spellcheck="false" placeholder="Tacoma or 98404"><button>Search</button></div>
 <p id="found" role="status"></p><p class="fine">Addresses are sent to the U.S. Census geocoder. This app does not save them.</p></form>
 <label class="title" for="place">Or choose a community</label><select id="place"><option value="">All Washington</option></select>
 <section id="profile" aria-live="polite"></section>
@@ -77,7 +77,7 @@
 <tr class="pro"><td>Formulas and sources</td><td>Lists each formula, layer and data source.</td></tr></table>
 <div class="actions"><button id="changeView">Choose a view</button></div></dialog>
 <dialog id="compare" aria-labelledby="compareTitle"><button id="closeCompare" class="x" aria-label="Close">×</button><h2 id="compareTitle">Compare two places</h2>
-<form id="compareForm" class="pair"><label><span>First city or ZIP code</span><input id="a1" list="areas" autocomplete="off"></label><label><span>Second city or ZIP code</span><input id="a2" list="areas" autocomplete="off"></label><button>Compare</button></form><div id="compared" aria-live="polite"></div></dialog>
+<form id="compareForm" class="pair"><label><span>First city or ZIP code</span><input id="a1" aria-label="First city or ZIP code" autocomplete="off"></label><label><span>Second city or ZIP code</span><input id="a2" aria-label="Second city or ZIP code" autocomplete="off"></label><button>Compare</button></form><div id="compared" aria-live="polite"></div></dialog>
 <dialog id="info" aria-labelledby="methodTitle" onclose="this.scrollTop=0"><button id="close" class="x" aria-label="Close">×</button><h2 id="methodTitle">Formulas, layers and sources</h2>
 <h3>Formulas</h3>
 <div class="f"><h4>1. Distance band</h4><p class="formula">d ≤ 500 m → 3 &nbsp;·&nbsp; 500 &lt; d ≤ 1,000 m → 2 &nbsp;·&nbsp; 1,000 &lt; d ≤ 2,000 m → 1</p><p>d is the planar distance from the block point to the nearest active line, in a Washington Lambert conformal conic projection.</p></div>
