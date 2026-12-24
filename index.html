@@ -5,14 +5,14 @@
 <link rel="stylesheet" href="https://js.arcgis.com/5.2/esri/themes/light/main.css">
 <script src="app.js" defer></script><style>
 #explain{display:block;margin:11px 0 0;padding:6px 0;font-size:14px;color:#096764;text-decoration:underline;text-underline-offset:3px}
-#info{max-height:88dvh}#info h2{font-size:26px}#info h3{margin:18px 0 6px}#info table{border-collapse:collapse;width:100%;font-size:14px}#info td,#info th{text-align:left;border-bottom:1px solid #dce7e6;padding:5px 7px}#info th{color:#12585d}#info .formula{padding:12px;background:#e9f4f2;border-left:4px solid #14726f;color:#123844}#info #close{position:sticky;top:0;background:white;border-radius:6px}
+#info{max-height:88dvh}#info h2{font-size:26px}#info h3{margin:22px 0 6px}#info table{border-collapse:collapse;width:100%;font-size:14px}#info td,#info th{text-align:left;border-bottom:1px solid #dce7e6;padding:5px 7px}#info th{color:#12585d}#info .formula{padding:12px;background:#e9f4f2;border-left:4px solid #14726f;color:#123844}#info #close{position:sticky;top:0;background:white;border-radius:6px}
 </style></head>
 <body>
 <header><svg aria-hidden="true" viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="#9ae1d5" stroke-width="3"><path d="M7 39 18 5M26 39 30 5M13 10h22M10 18h24M6 26h27M3 34h29"/></svg><strong>Rail & Air</strong><span>Washington State</span><nav><button id="about">Methodology</button><a href="map.pdf" target="_blank">Print map ↗</a></nav></header>
 <main><section id="map" aria-label="Map of Washington rail corridors">
 <div id="view"></div><canvas id="marks"></canvas>
 <div class="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="home" aria-label="Show Washington" title="Statewide view">⌂</button></div>
-<div id="layers"><label><input type="checkbox" id="lines" checked> Active rail</label><label><input type="checkbox" id="rings" checked> Buffers</label></div>
+<div id="layers"><label><input type="checkbox" id="lines" checked> Active rail</label><label><input type="checkbox" id="rings" checked> Buffers</label><label><input type="checkbox" id="routes"> Possible coal routes</label><label><input type="checkbox" id="sites"> Schools and hospitals</label></div>
 <div id="tip" hidden></div><div id="status" role="status">Loading Washington…</div>
 <div id="legend"></div><span id="credit">WSDOT · DOH · OFM · U.S. Census</span>
 </section>
@@ -21,29 +21,54 @@
 <p>Explore communities near active rail if uncovered coal traffic increases across Washington.</p>
 <label class="title" for="place">Community</label><select id="place"><option value="">All Washington</option></select>
 <div class="title">Compare methods</div>
-<div class="tabs"><button id="score" aria-pressed="true">Priority score</button><button id="pm" aria-pressed="false">PM2.5 screen</button></div>
-<select id="filter" aria-label="Distance band or particulate matter measure"></select>
-<button id="explain" aria-haspopup="dialog" aria-controls="info" onclick="document.getElementById('about').click()">How is priority calculated?</button>
+<div class="tabs"><button id="score" aria-pressed="true">Priority score</button><button id="pm" aria-pressed="false">PM2.5 screen</button><button id="stress" aria-pressed="false">Stress tests</button></div>
+<select id="filter" aria-label="Distance band, particulate matter measure or stress test"></select>
+<button id="explain" aria-haspopup="dialog" aria-controls="info" onclick="document.getElementById('about').click()">How was this calculated, step by step?</button>
 <div class="metric" aria-live="polite"><b id="number">—</b><div id="caption"></div></div>
 <div id="summary"></div><p id="note"></p>
-<div class="title" id="ranking">Leading communities</div><div id="rank"></div>
+<div class="title" id="ranking">Leading communities</div>
+<div class="tabs small"><button id="bycount" aria-pressed="true">Residents</button><button id="byshare" aria-pressed="false">Share</button></div>
+<div id="rank"></div><p id="sharenote"></p>
 <p class="fine">Each dot represents a populated block. Select a dot to see its calculation. Estimates describe existing conditions, not illnesses attributed to coal trains.</p></aside></main>
-<dialog id="info" aria-labelledby="methodTitle" onclose="this.scrollTop=0"><button id="close" aria-label="Close">×</button><div class="eyebrow">METHODS &amp; SOURCES</div><h2 id="methodTitle">How the priority score works</h2>
-<p>Each populated census block within 2 km of active rail gets a score from 1 to 30. The large number in the sidebar counts estimated residents in the selected group. Click a map dot to see one block’s calculation.</p>
+<dialog id="info" aria-labelledby="methodTitle" onclose="this.scrollTop=0"><button id="close" aria-label="Close">×</button><div class="eyebrow">METHODS &amp; SOURCES</div><h2 id="methodTitle">How the analysis works, step by step</h2>
+<p>The question is which communities to check first if more uncovered coal trains ran on Washington’s active railroads. The result ranks places for monitoring. It does not measure coal dust or predict illness.</p>
+<h3><span class="step">1</span>Select the railroads</h3>
+<p>WSDOT’s statewide rail layer includes active and abandoned lines. Keeping only active lines leaves 303 features.</p>
+<h3><span class="step">2</span>Locate residents</h3>
+<p>The state’s 2026 population estimates cover 158,093 census blocks. Each populated block becomes one point that carries its estimated residents. A point approximates where people live.</p>
+<h3><span class="step">3</span>Measure distance to rail</h3>
+<p>Each block point gets its straight-line distance to the nearest active line. The 47,946 blocks within 2 km stay in the study. Closer blocks get more weight.</p>
+<table><tr><th>Distance to nearest active rail</th><th>Weight</th></tr><tr><td>Up to 500 m</td><td>3</td></tr><tr><td>Over 500 m through 1,000 m</td><td>2</td></tr><tr><td>Over 1,000 m through 2,000 m</td><td>1</td></tr></table>
+<h3><span class="step">4</span>Add fine-particle pollution</h3>
+<p>Washington Ecology estimated PM2.5 on a 5 km grid by combining a NOAA forecast model with monitor readings, excluding wildfire smoke spikes. The Department of Health (DOH) gave each census tract the values of its most populated grid cell, combined annual and 24-hour levels, and set a rank from 1 to 10. Each block takes its tract’s rank.</p>
+<h3><span class="step">5</span>Add respiratory illness</h3>
+<p>DOH also ranks tracts from 1 to 10 by their age-adjusted rate of emergency visits for air quality-related respiratory illness in 2023. Each block takes its tract’s rank.</p>
+<h3><span class="step">6</span>Calculate the score</h3>
 <p class="formula"><strong>Priority = distance weight × (PM2.5 rank + respiratory rank) ÷ 2</strong></p>
-<h3>1. Average two health indicators</h3>
-<p>Washington DOH assigns each census tract two ranks on a 1–10 scale. The PM2.5 rank combines long-term and peak fine-particle levels. The respiratory rank reflects the age-adjusted rate of air quality-related emergency visits. Each block inherits its tract’s ranks. Higher values indicate greater existing burden. Both ranks count equally.</p>
-<h3>2. Give closer blocks more weight</h3>
-<table><tr><th>Block point to nearest active rail</th><th>Weight</th></tr><tr><td>Up to 500 m</td><td>3</td></tr><tr><td>Over 500 m through 1,000 m</td><td>2</td></tr><tr><td>Over 1,000 m through 2,000 m</td><td>1</td></tr></table>
-<p class="formula"><strong>Example · Seattle</strong><br>A block 85 m from rail has PM2.5 rank 7 and respiratory rank 10. Its average is 8.5. Multiplying by 3 gives <strong>25.5 out of 30 · Very high</strong>.</p>
-<h3>3. Read the priority level</h3>
+<p class="formula"><strong>Example · Seattle</strong><br>A block 85 m from rail has PM2.5 rank 7 and respiratory rank 10. The average is 8.5. Multiplying by 3 gives <strong>25.5 out of 30 · Very high</strong>.</p>
 <table><tr><th>Level</th><th>Score</th></tr><tr><td><i style="background:#78bdb5"></i>Very low</td><td>1 to 6</td></tr><tr><td><i style="background:#207989"></i>Low</td><td>Over 6 through 12</td></tr><tr><td><i style="background:#e6a326"></i>Moderate</td><td>Over 12 through 18</td></tr><tr><td><i style="background:#d95821"></i>High</td><td>Over 18 through 24</td></tr><tr><td><i style="background:#941338"></i>Very high</td><td>Over 24 through 30</td></tr></table>
-<p>The study gives proximity extra weight so only blocks within 500 m can reach the highest level. These cutoffs guide monitoring priorities. They do not predict individual illness, dust exposure or safe distances.</p>
-<a href="guide.pdf" target="_blank">Full methodology in Spanish (PDF) ↗</a>
+<p>Only blocks within 500 m can reach very high, because the next band has a maximum of 20. That follows from the weights. It is not a discovered safe distance.</p>
+<h3><span class="step">7</span>Compare counts with shares</h3>
+<p>Large cities have high counts partly because they are large. A share divides very high residents by all residents within 500 m of rail. Tacoma has the highest count at 29,830, or 63% of its near-rail residents. Yakima has 16,868, or 87%. Everyone in a tract inherits the same two ranks, so a small place inside one or two tracts can reach 100%.</p>
+<h3><span class="step">8</span>Test the assumptions</h3>
+<p>The distances, weights and cutoff are choices. Eight stress tests change one at a time. A ninth comparison uses the Layout 04 formula, which adds older adults, schools and hospitals.</p>
+<table><tr><th>What the tests show</th><th>Residents</th></tr><tr><td>Main result</td><td>101,522</td></tr><tr><td>Changing the distance to 250 m or 750 m</td><td>46,403 or 161,543</td></tr><tr><td>Raising the cutoff to above 25.5</td><td>10,233</td></tr><tr><td>Re-ranking PM2.5 into deciles</td><td>231,026</td></tr></table>
+<p>The totals depend heavily on these choices. The leading places are steadier. Tacoma, Seattle, Yakima, Spokane and Auburn hold the top five spots in most tests.</p>
+<h3><span class="step">9</span>Put both ranks on one scale</h3>
+<p>The respiratory rank splits tracts into ten similar-sized groups. The PM2.5 rank uses fixed concentration intervals, and only 72 of 1,772 tracts reach 8 or more. The decile test averages each tract’s annual and 24-hour percentiles, then divides tracts into tenths. Spokane rises most, from 8,564 to 26,516 residents.</p>
+<h3><span class="step">10</span>Check possible coal routes</h3>
+<p>The scenario treats every active line equally. As a check, three BNSF routes described in a 2012 rail study were traced on the WSDOT lines. The study describes the Columbia Gorge and Stevens Pass as options for loaded trains and Stampede Pass for empty trains. Of the 101,522 residents, 39,127 live within 500 m of the Gorge and I-5 route. Another 16,836 are only near Stampede Pass, and 45,560 are near none of the three. These routes are a historical guide, not current train counts.</p>
 <h3>Why the PM2.5 screen gives different totals</h3>
-<p>This separate test compares grid concentrations directly within 500 m. A block can have a very high priority score but fall below one of the PM thresholds.</p>
-<h3>PM2.5 screen · within 500 m</h3><p>Annual PM2.5 ≥ 5.5 µg/m³ and 24-hour PM2.5 ≥ 21 µg/m³ are the 90th percentiles across 8,457 Washington grid cells. The combined screen also requires respiratory rank ≥ 8. These cutoffs are not regulatory limits.</p>
-<p>Ecology’s 2022–24 values average three annual means or three annual 98th percentiles of daily levels. The grid is 5 km wide. Seventeen near-rail blocks beyond 3,536 m from a grid center are excluded from this screen. Block points approximate where people live. Boundaries are simplified for display. City figures use Census places.</p>
-<h3>Government data</h3>
-<p><a href="https://data.wsdot.wa.gov/arcgis/rest/services/Shared/RailData/FeatureServer/0">WSDOT rail</a> · <a href="https://www.arcgis.com/home/item.html?id=ce7a907e56ce4b949b048123e0e7af09">DOH health ranks</a> · <a href="https://www.arcgis.com/home/item.html?id=e52f26831706482891792ae185fdef0d">Annual PM</a> · <a href="https://www.arcgis.com/home/item.html?id=fe8720475c514cc593c60acff1959e9a">24-hour PM</a> · <a href="https://www.arcgis.com/home/item.html?id=2bb508df8676499ca71eb99d4df467cc">OFM population 2026</a> · <a href="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer">Census places</a></p>
-<a href="guide.pdf" target="_blank">Guía metodológica en español (PDF) ↗</a></dialog></body></html>
+<p>This separate test uses grid concentrations directly, within 500 m of rail. It requires annual PM2.5 ≥ 5.5 µg/m³, 24-hour PM2.5 ≥ 21 µg/m³ and respiratory rank ≥ 8. The two thresholds are the 90th percentiles across 8,457 grid cells, not regulatory limits. It flags 121,882 residents, and 55,300 of them also have a very high score. Seventeen near-rail blocks beyond 3,536 m from a grid center are excluded.</p>
+<h3>What this cannot show</h3>
+<ol><li>How much coal dust reaches anyone. Train counts, wind and dust were not modeled.</li><li>That trains cause the pollution. Average PM2.5 is nearly the same in all three distance bands, and a 5 km grid cannot detect differences over 500 m.</li><li>Individual health. Ranks describe whole tracts, and the data cover different years.</li></ol>
+<h3>Data used</h3>
+<table><tr><th>Data</th><th>Used for</th></tr>
+<tr><td><a href="https://data.wsdot.wa.gov/arcgis/rest/services/Shared/RailData/FeatureServer/0">WSDOT rail lines</a></td><td>Active network and distance</td></tr>
+<tr><td><a href="https://www.arcgis.com/home/item.html?id=2bb508df8676499ca71eb99d4df467cc">OFM population 2026</a></td><td>Residents in each block</td></tr>
+<tr><td><a href="https://www.arcgis.com/home/item.html?id=ce7a907e56ce4b949b048123e0e7af09">DOH health disparities v3</a></td><td>PM2.5 and respiratory ranks</td></tr>
+<tr><td><a href="https://www.arcgis.com/home/item.html?id=e52f26831706482891792ae185fdef0d">Annual PM2.5</a> and <a href="https://www.arcgis.com/home/item.html?id=fe8720475c514cc593c60acff1959e9a">24-hour PM2.5</a></td><td>PM2.5 screen and decile test</td></tr>
+<tr><td><a href="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer">Census places</a></td><td>City totals</td></tr>
+<tr><td><a href="https://www.arcgis.com/home/item.html?id=2b1977231086490a933ee8522dc85a76">OSPI schools</a> and <a href="https://www.arcgis.com/home/item.html?id=626cb2ca35c64ea1a2ac502c573e3ec9">DOH hospitals</a></td><td>Map context. They affect only the Layout 04 comparison.</td></tr>
+<tr><td><a href="https://www.worc.org/media/Heavy-Traffic-Ahead-web.pdf">Heavy Traffic Ahead, 2012</a></td><td>Possible coal routes. Prepared for the Western Organization of Resource Councils, citing the state freight rail plan.</td></tr></table>
+<p><a href="guide.pdf" target="_blank">Full methodology with ArcGIS Pro steps (PDF) ↗</a></p></dialog></body></html>
