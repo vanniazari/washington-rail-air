@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rail & Air | Washington State</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="https://js.arcgis.com/5.2/" id="sdk"></script>
+<link rel="stylesheet" href="https://js.arcgis.com/5.2/esri/themes/light/main.css">
+<script src="app.js" defer></script></head>
+<body>
+<header><svg aria-hidden="true" viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="#9ae1d5" stroke-width="3"><path d="M7 39 18 5M26 39 30 5M13 10h22M10 18h24M6 26h27M3 34h29"/></svg><strong>Rail & Air</strong><span>Washington State</span><nav><button id="about">How it works</button><a href="map.pdf" target="_blank">Print map ↗</a></nav></header>
+<main><section id="map" aria-label="Map of Washington rail corridors">
+<div id="view"></div><canvas id="marks"></canvas>
+<div class="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="home" aria-label="Show Washington" title="Statewide view">⌂</button></div>
+<div id="layers"><label><input type="checkbox" id="lines" checked> Active rail</label><label><input type="checkbox" id="rings" checked> Buffers</label></div>
+<div id="tip" hidden></div><div id="status" role="status">Loading Washington…</div>
+<div id="legend"></div><span id="credit">WSDOT · DOH · OFM · U.S. Census</span>
+</section>
+<aside><div class="eyebrow">PUBLIC HEALTH &nbsp; / &nbsp; RAIL CORRIDORS</div>
+<h1>Where could more coal trains add to health burdens?</h1>
+<p>Explore communities near active rail if uncovered coal traffic increases across Washington.</p>
+<label class="title" for="place">Community</label><select id="place"><option value="">All Washington</option></select>
+<div class="title">Compare methods</div>
+<div class="tabs"><button id="score" aria-pressed="true">Priority score</button><button id="pm" aria-pressed="false">PM2.5 screen</button></div>
+<select id="filter" aria-label="Distance band or particulate matter measure"></select>
+<div class="metric" aria-live="polite"><b id="number">—</b><div id="caption"></div></div>
+<div id="summary"></div><p id="note"></p>
+<div class="title" id="ranking">Leading communities</div><div id="rank"></div>
+<p class="fine">Each dot represents a populated block. Select a dot to see its calculation. Estimates describe existing conditions, not illnesses attributed to coal trains.</p></aside></main>
+<dialog id="info"><button id="close" aria-label="Close">×</button><div class="eyebrow">METHODS &amp; SOURCES</div><h2>What the map measures</h2>
+<p>The scenario assumes the same increase in uncovered coal trains across all active lines. It does not model coal dust, wind or actual freight volumes.</p>
+<h3>Priority score · within 2 km</h3><p>Average the state PM2.5 and respiratory emergency visit ranks, then multiply by 3 within 500 m, 2 over 500 through 1,000 m or 1 over 1,000 through 2,000 m. Scores above 24 are very high. The weights and distances are study choices.</p>
+<h3>PM2.5 screen · within 500 m</h3><p>Annual PM2.5 ≥ 5.5 µg/m³ and 24-hour PM2.5 ≥ 21 µg/m³ are the 90th percentiles across 8,457 Washington grid cells. The combined screen also requires respiratory rank ≥ 8. These cutoffs are not regulatory limits.</p>
+<p>Ecology’s 2022–24 values average three annual means or three annual 98th percentiles of daily levels. The grid is 5 km wide. Seventeen near-rail blocks beyond 3,536 m from a grid center are excluded from this screen. Block points approximate where people live. Boundaries are simplified for display. City figures use Census places.</p>
+<h3>Government data</h3>
+<p><a href="https://data.wsdot.wa.gov/arcgis/rest/services/Shared/RailData/FeatureServer/0">WSDOT rail</a> · <a href="https://www.arcgis.com/home/item.html?id=ce7a907e56ce4b949b048123e0e7af09">DOH health ranks</a> · <a href="https://www.arcgis.com/home/item.html?id=e52f26831706482891792ae185fdef0d">Annual PM</a> · <a href="https://www.arcgis.com/home/item.html?id=fe8720475c514cc593c60acff1959e9a">24-hour PM</a> · <a href="https://www.arcgis.com/home/item.html?id=2bb508df8676499ca71eb99d4df467cc">OFM population 2026</a> · <a href="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer">Census places</a></p>
+<a href="guide.pdf" target="_blank">Guía metodológica en español (PDF) ↗</a></dialog></body></html>
