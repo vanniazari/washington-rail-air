@@ -43,7 +43,7 @@
 <div class="pro"><h3>Dots: priority score of each census block</h3><ul class="keys two"><li><span><i class="dot" data-level="4"></i></span><p>Very high, &gt;24 to 30</p></li><li><span><i class="dot" data-level="3"></i></span><p>High, &gt;18 to 24</p></li><li><span><i class="dot" data-level="2"></i></span><p>Moderate, &gt;12 to 18</p></li><li><span><i class="dot" data-level="1"></i></span><p>Low, &gt;6 to 12</p></li><li><span><i class="dot" data-level="0"></i></span><p>Very low, up to 6</p></li></ul>
 <h3>Bands and line</h3><ul class="keys two"><li><span><i class="band" style="background:#a9bcc9"></i></span><p>0–500 m from rail</p></li><li><span><i class="band" style="background:#c9d6df"></i></span><p>500–1,000 m</p></li><li><span><i class="band" style="background:#e2e9ee"></i></span><p>1,000–2,000 m</p></li><li><span><i class="rail"></i></span><p>Active railroad</p></li></ul>
 <p>Select a dot to see its ranks and score. Dots crowd together where city blocks are small. That does not mean more pollution, and no density surface was calculated.</p>
-<p class="fine">These colors apply to Priority score. PM2.5 screen and Stress tests use other colors, shown in the map legend.</p></div></section>
+<p class="fine">These colors apply to Priority score. The PM2.5 screen uses other colors, shown in the map legend.</p></div></section>
 <section id="simple" class="res" aria-labelledby="simpleTitle"><h2 id="simpleTitle">How did we choose the places?</h2>
 <p>We looked at three things:</p><ul><li><b>Tracks:</b> how close people live to the trains. Closer counts more.</li><li><b>Air:</b> how many tiny particles are in the air.</li><li><b>Breathing:</b> how often people go to the emergency room for breathing problems.</li></ul>
 <p>The air and breathing numbers come from the Washington Department of Health. We put the three together to make our own priority. It is not an official ranking.</p></section>
@@ -62,8 +62,8 @@
 <p class="fine pro">Project scenario based on Heavy Traffic Ahead (2012), traced on WSDOT active lines. Not an approved plan or current train counts.</p></details>
 <div class="pro">
 <div class="title">Method</div>
-<div class="tabs"><button id="score" aria-pressed="true">Priority score</button><button id="pm" aria-pressed="false">PM2.5 screen</button><button id="stress" aria-pressed="false">Stress tests</button></div>
-<select id="filter" aria-label="Distance band, PM2.5 measure or stress test"></select>
+<div class="tabs"><button id="score" aria-pressed="true">Priority score</button><button id="pm" aria-pressed="false">PM2.5 screen</button></div>
+<select id="filter" aria-label="Distance band or PM2.5 measure"></select>
 <div class="metric" aria-live="polite"><b id="number">—</b><div id="caption"></div></div>
 <div id="summary"></div><p id="note"></p></div>
 <div class="title" id="ranking"></div>
@@ -73,13 +73,12 @@
 <details><summary>PM2.5, or air particles</summary><p>Tiny particles from smoke, engines, industry and dust. They are much thinner than a hair, so they can go deep into the lungs.</p><p>The state gives each area a number from 1 to 10. A 10 means the most particles.</p></details>
 <details><summary>Breathing number</summary><p>It ranks how often people in the area went to the emergency room for breathing problems linked to air quality in 2023. A 10 is among the highest in the state.</p></details>
 <details><summary>Priority</summary><p>It combines three things: how close people live to the tracks, air particles and breathing problems. Dark purple means very high, so check there first.</p></details>
-<details><summary>Stress test, or repeat check</summary><p>It has nothing to do with personal stress. We change the rules of the calculation 8 ways and look again. If a place stays in the top group, the result depends less on the rules we chose.</p></details>
 <details><summary>Proposed coal train routes</summary><p>Three routes where this project proposes coal trains would run. All three use <b>tracks that already exist</b>. No new tracks are proposed.</p><p>A 2012 study described them. They are not an approved plan or a count of trains running today.</p></details>
 <div class="title">How can I use this?</div>
 <ul><li>See whether your area is in the group to check first.</li><li>Share your area’s page at a community or council meeting.</li><li>Ask your health department about air monitoring near the tracks.</li><li>See today’s air quality at <a href="https://www.airnow.gov/" target="_blank" rel="noopener">AirNow</a>. This map does not show live air.</li></ul></section>
 <div class="actions"><button id="openCompare" class="pro">Compare two places</button><button id="copy">Copy link to this view</button><button id="csvCity" class="pro">Download cities (CSV)</button><button id="csvZip" class="pro">Download ZIP codes (CSV)</button></div><p id="copied" role="status"></p>
 </aside></main>
-<dialog id="who" aria-labelledby="whoTitle"><h2 id="whoTitle">Who is using the map?</h2><div class="cards"><button id="pick-residents"><b>I am a resident</b><span>See what the map says about my area, in plain words.</span></button><button id="pick-health"><b>I work in public health</b><span>See formulas, layers, sources, tests and downloads.</span></button></div><p class="fine">You can switch at any time at the top of the page. This is a student project, not an official Health Department site.</p></dialog>
+<dialog id="who" aria-labelledby="whoTitle"><h2 id="whoTitle">Who is using the map?</h2><div class="cards"><button id="pick-residents"><b>I am a resident</b><span>See what the map says about my area, in plain words.</span></button><button id="pick-health"><b>I work in public health</b><span>See formulas, layers, sources and downloads.</span></button></div><p class="fine">You can switch at any time at the top of the page. This is a student project, not an official Health Department site.</p></dialog>
 <dialog id="help" aria-labelledby="helpTitle"><button id="closeHelp" class="x" aria-label="Close">×</button><h2 id="helpTitle">What each button does</h2>
 <table><tr><th>Button</th><th>What it does</th></tr>
 <tr><td>Residents / Health Department</td><td>Switches between plain words and the technical view.</td></tr>
@@ -90,8 +89,7 @@
 <tr><td>A dot on the map</td><td>Shows the result for that block and what makes it up.</td></tr>
 <tr><td>Copy link to this view</td><td>Copies a link that opens the same place. Addresses are not included.</td></tr>
 <tr class="pro"><td>Priority score</td><td>Main result. Combines distance, PM2.5 and respiratory ranks.</td></tr>
-<tr class="pro"><td>PM2.5 screen</td><td>Finds blocks that pass fixed PM2.5 and respiratory cutoffs.</td></tr>
-<tr class="pro"><td>Stress tests</td><td>Repeats the main result with one rule changed.</td></tr>
+<tr class="pro"><td>PM2.5 screen</td><td>Shows homes near rail with higher annual or daily PM2.5. Does not change the score.</td></tr>
 <tr class="pro"><td>Residents / Share</td><td>Lists places by number of residents or by percentage.</td></tr>
 <tr class="pro"><td>Compare two places</td><td>Shows two cities or ZIP codes side by side.</td></tr>
 <tr class="pro"><td>Download</td><td>Saves the totals as a table for Excel.</td></tr>
@@ -105,30 +103,26 @@
 <div class="f"><h4>2. Priority score</h4><p class="formula">Score = Band × (PM2.5 rank + Respiratory rank) ÷ 2</p><p>Range 1–30. Very low ≤ 6, low ≤ 12, moderate ≤ 18, high ≤ 24, very high &gt; 24. Only band 3 can exceed 24.</p></div>
 <div class="f"><h4>3. Share very high</h4><p class="formula">Share = residents with score &gt; 24 ÷ residents with d ≤ 500 m × 100</p></div>
 <div class="f"><h4>4. Average rank for a city or ZIP</h4><p class="formula">Σ(residents × rank) ÷ Σ residents, where d ≤ 500 m</p></div>
-<div class="f"><h4>5. PM2.5 screen</h4><p class="formula">d ≤ 500 m AND annual ≥ 5.5 AND 24-hour ≥ 21 AND respiratory rank ≥ 8</p><p>The PM2.5 cutoffs are the 90th percentiles of 8,457 grid cells, in µg/m³. They are not regulatory limits. The default view requires all four conditions.</p></div>
-<div class="f"><h4>6. PM2.5 decile</h4><p class="formula">P = (percentile of annual + percentile of 24-hour) ÷ 2, then tenths of 1,772 tracts</p><p>The decile replaces the PM2.5 rank in formula 2.</p></div>
-<div class="f"><h4>7. Layout 04 comparison</h4><p class="formula">Band × min(10, 0.4 PM2.5 + 0.4 respiratory + 0.2 age 65+ + 0.5 school + 0.5 hospital)</p><p>PM2.5, respiratory and age are ranks. A school or hospital counts once if it is within 500 m of the block point.</p></div>
-<h3>Stress test rules</h3>
-<table><thead><tr><th>Test</th><th>Rule</th><th>Residents</th></tr></thead><tbody id="testRules"></tbody></table>
+<div class="f"><h4>5. PM2.5 screen</h4><p class="formula">Annual: d ≤ 500 m AND annual mean ≥ 5.5 &nbsp;·&nbsp; Daily: d ≤ 500 m AND 24-hour value ≥ 21</p><p>Two separate views, in µg/m³. The cutoffs are the 90th percentiles of 8,457 grid cells. They are not regulatory limits. This screen is extra information and is not part of the priority score.</p></div>
+<div class="f"><h4>6. PM2.5 decile</h4><p class="formula">P = (percentile of annual + percentile of 24-hour) ÷ 2, then tenths of 1,772 tracts</p><p>An option to consider, shown in Compare two places. It replaces the PM2.5 rank in formula 2. The map and the priority score use the DOH rank.</p></div>
 <h3>Layers and sources</h3>
 <div class="scroll"><table><tr><th>Layer</th><th>Data used</th><th>Used for</th><th>Source</th></tr>
 <tr><td>Active railroads</td><td>Lines, 1:24,000. <code>Status = 'Active'</code>, 303 features</td><td>Distance band</td><td><a href="https://data.wsdot.wa.gov/arcgis/rest/services/Shared/RailData/FeatureServer/0" target="_blank" rel="noopener">WSDOT rail lines</a></td></tr>
 <tr><td>Census blocks and population</td><td>Block points, <code>POP2026</code></td><td>Unit of analysis, resident totals</td><td><a href="https://www.arcgis.com/home/item.html?id=2bb508df8676499ca71eb99d4df467cc" target="_blank" rel="noopener">OFM small area estimates, 2026</a></td></tr>
 <tr><td>PM2.5 rank</td><td>Census tracts, rank 1–10, 2022–2024 data</td><td>Priority score</td><td><a href="https://www.arcgis.com/home/item.html?id=ce7a907e56ce4b949b048123e0e7af09" target="_blank" rel="noopener">DOH Environmental Health Disparities v3</a></td></tr>
-<tr><td>Respiratory rank</td><td>Census tracts, rank 1–10, emergency visits in 2023</td><td>Priority score, PM2.5 screen</td><td><a href="https://www.arcgis.com/home/item.html?id=ce7a907e56ce4b949b048123e0e7af09" target="_blank" rel="noopener">DOH Environmental Health Disparities v3</a></td></tr>
-<tr><td>Annual PM2.5</td><td>5 km grid, 2022–2024 mean, µg/m³</td><td>PM2.5 screen, decile test</td><td><a href="https://www.arcgis.com/home/item.html?id=e52f26831706482891792ae185fdef0d" target="_blank" rel="noopener">Ecology and DOH, annual</a></td></tr>
-<tr><td>24-hour PM2.5</td><td>5 km grid, 98th percentile, µg/m³</td><td>PM2.5 screen, decile test</td><td><a href="https://www.arcgis.com/home/item.html?id=fe8720475c514cc593c60acff1959e9a" target="_blank" rel="noopener">Ecology and DOH, 24-hour</a></td></tr>
+<tr><td>Respiratory rank</td><td>Census tracts, rank 1–10, emergency visits in 2023</td><td>Priority score</td><td><a href="https://www.arcgis.com/home/item.html?id=ce7a907e56ce4b949b048123e0e7af09" target="_blank" rel="noopener">DOH Environmental Health Disparities v3</a></td></tr>
+<tr><td>Annual PM2.5</td><td>5 km grid, 2022–2024 mean, µg/m³</td><td>PM2.5 screen, decile option</td><td><a href="https://www.arcgis.com/home/item.html?id=e52f26831706482891792ae185fdef0d" target="_blank" rel="noopener">Ecology and DOH, annual</a></td></tr>
+<tr><td>24-hour PM2.5</td><td>5 km grid, 98th percentile, µg/m³</td><td>PM2.5 screen, decile option</td><td><a href="https://www.arcgis.com/home/item.html?id=fe8720475c514cc593c60acff1959e9a" target="_blank" rel="noopener">Ecology and DOH, 24-hour</a></td></tr>
 <tr><td>Cities and communities</td><td>Census place polygons</td><td>Totals by place</td><td><a href="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer" target="_blank" rel="noopener">Census TIGERweb places</a></td></tr>
 <tr><td>ZIP areas</td><td>2020 ZCTA polygons</td><td>Search, totals by ZIP</td><td><a href="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/PUMA_TAD_TAZ_UGA_ZCTA/MapServer/1" target="_blank" rel="noopener">Census TIGERweb ZCTAs</a></td></tr>
-<tr><td>Schools</td><td>Public school points</td><td>Map context, Layout 04 test</td><td><a href="https://www.arcgis.com/home/item.html?id=2b1977231086490a933ee8522dc85a76" target="_blank" rel="noopener">OSPI</a></td></tr>
-<tr><td>Hospitals</td><td>Hospital points</td><td>Map context, Layout 04 test</td><td><a href="https://www.arcgis.com/home/item.html?id=626cb2ca35c64ea1a2ac502c573e3ec9" target="_blank" rel="noopener">DOH</a></td></tr>
-<tr><td>Residents aged 65 and older</td><td>Census tracts, 2020–24 estimates, table B01001</td><td>Layout 04 test</td><td><a href="https://data.census.gov/table/ACSDT5Y2024.B01001" target="_blank" rel="noopener">Census ACS</a></td></tr>
+<tr><td>Schools</td><td>Public school points</td><td>Map context</td><td><a href="https://www.arcgis.com/home/item.html?id=2b1977231086490a933ee8522dc85a76" target="_blank" rel="noopener">OSPI</a></td></tr>
+<tr><td>Hospitals</td><td>Hospital points</td><td>Map context</td><td><a href="https://www.arcgis.com/home/item.html?id=626cb2ca35c64ea1a2ac502c573e3ec9" target="_blank" rel="noopener">DOH</a></td></tr>
 <tr><td>Proposed coal routes</td><td>Three proposed BNSF routes on existing track, traced as shortest paths on active WSDOT lines</td><td>Route comparison</td><td><a href="https://www.worc.org/media/Heavy-Traffic-Ahead-web.pdf" target="_blank" rel="noopener">Heavy Traffic Ahead, 2012</a>, prepared for the Western Organization of Resource Councils</td></tr>
 </table></div>
 <h3>Technical notes</h3>
 <ul><li>Blocks join to tracts by the first 11 digits of the block ID. All 47,946 study blocks matched.</li>
 <li>DOH gives each tract the PM2.5 values of its most populated grid cell. The project uses the published rank and did not create it.</li>
-<li>The PM2.5 rank uses fixed concentration intervals, but the respiratory rank uses deciles. The decile test puts both on a relative scale.</li>
+<li>The PM2.5 rank uses fixed concentration intervals, but the respiratory rank uses deciles. The decile option puts both on a relative scale.</li>
 <li>Each block takes the PM2.5 values of its nearest grid point for the screen. Seventeen near-rail blocks more than 3,536 m from a grid point are excluded.</li>
 <li>Places and ZIP areas are assigned by block point. One block falls outside every ZIP area.</li>
 <li>A 5 km grid cannot show differences over 500 m. Mean annual PM2.5 is 5.28, 5.33 and 5.28 µg/m³ from the nearest band to the farthest.</li>

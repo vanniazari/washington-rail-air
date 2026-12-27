@@ -7,7 +7,7 @@ Run a local HTTP server in this directory, for example `python -m http.server 80
 ## Views
 
 - **Residents**: plain-language results for a city, ZIP code or address, a short glossary and proposed coal routes on existing tracks.
-- **Health Department**: priority score, PM2.5 screen, stress tests, comparison, CSV downloads, and a reference with formulas, layers, sources and technical notes.
+- **Health Department**: priority score, annual and daily PM2.5 screen, comparison, CSV downloads, and a reference with formulas, layers, sources and technical notes.
 
 Links can open either view, for example `#for=health&city=Yakima` or `#for=residents&zip=98404`.
 
@@ -19,8 +19,7 @@ Links can open either view, for example `#for=health&city=Yakima` or `#for=resid
 
 ## Data files
 
-- `blocks.json`: longitude, latitude, Census place, county, estimated 2026 residents, distance to rail in metres, distance weight, DOH PM rank, respiratory rank, score, annual PM, 24-hour PM, grid validity, block ID, test bit mask, PM2.5 decile, coal route bit mask, Census ZIP area.
-- `tests.json`: test names, rules and totals. The position of each test is its bit in the test mask.
+- `blocks.json`: longitude, latitude, Census place, county, estimated 2026 residents, distance to rail in metres, distance weight, DOH PM rank, respiratory rank, score, annual PM, 24-hour PM, grid validity, block ID, result bit mask (1: very high in the main result, 2: very high if PM2.5 is ranked by deciles), PM2.5 decile, coal route bit mask, Census ZIP area.
 - `routes.json`: three proposed BNSF routes on existing tracks, described in a 2012 rail study, traced on WSDOT lines. Bits 1, 2 and 4 in the route mask are Gorge and I-5, Stampede Pass, and Stevens Pass.
 - `zips.json`: simplified 2020 Census ZIP areas for Washington.
 - `sites.json`: schools (0) and hospitals (1) within 2 km of active rail.

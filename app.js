@@ -6,7 +6,7 @@ const pro=()=>audience==='health';
 const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 // Web Mercator coordinates keep the custom canvas synchronized with ArcGIS MapView.
 const radius=6378137,half=Math.PI*radius,xy=(lon,lat)=>[radius*lon*Math.PI/180,radius*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))];
-let view,Extent,rows,state,rail,rings,visible=[],mode=0,focus=-1,center=xy(-120.88,47.3),res=1000,selected,routes,sites,tests,byShare=false;
+let view,Extent,rows,state,rail,rings,visible=[],mode=0,focus=-1,center=xy(-120.88,47.3),res=1000,selected,routes,sites,byShare=false;
 // area is null for the whole state, or {kind:'city'|'zip', id}. pin is a searched address.
 let area=null,pin=null,zips=null,zipLoad=null,zipPath=null,base='light',safe=false;
 const NONE='Outside Census places';
@@ -15,17 +15,14 @@ let away={};
 // Distance bands from farthest to nearest. The legend and the print map use the same colors.
 const ringColors=['#e2e9ee','#c9d6df','#a9bcc9'];
 const palettes=[['#f5cb5c','#f09c2e','#de6420','#b8202b','#5c0b48'],['#ecd95a','#b3a772','#7f7c75','#4a546c','#00204d']];
-const cmpSets=[['#8fa0ab','#f09c2e','#1b6fb3','#5c0b48'],['#9aa3a8','#e69f00','#56b4e9','#00204d']];
 const pmSets=[['#738d9b','#5c0b48'],['#9aa3a8','#00204d']];
-const swatchSet=()=>[palettes,pmSets,cmpSets][mode][+safe];
+const swatchSet=()=>[palettes,pmSets][mode][+safe];
 const names=()=>'Very low|Low|Moderate|High|Very high'.split('|');
-const screens=()=>['Both PM measures + respiratory rank ≥ 8','Annual PM2.5 ≥ 5.5 µg/m³','24-hour PM2.5 ≥ 21 µg/m³','Both PM measures'];
+const screens=()=>['Annual PM2.5, 5.5 µg/m³ or more','Daily (24-hour) PM2.5, 21 µg/m³ or more'];
 const bands=()=>['All bands · within 2 km','Over 1 km to 2 km','Over 500 m to 1 km','0 to 500 m'];
-const cmp=()=>['Other blocks within 500 m','Main result only','New in this test','In both'];
-const testName=t=>t.test,testChange=t=>t.change;
 const roads=[['loaded','Gorge and I-5','#0b63ce','Gorge e I-5'],['ret','Stampede Pass','#00a3ad','Stampede Pass'],['stevens','Stevens Pass','#1d7d46','Stevens Pass']];
-// Column 14 is a bit mask. Bit 0 is the main result, bits 1-8 the stress tests, bit 9 Layout 04.
-const hit=(r,i)=>r[14]>>i&1,passed=r=>{let n=0;for(let i=1;i<9;i++)n+=hit(r,i);return n};
+// Column 14 is a bit mask. Bit 0: very high in the main result. Bit 1: very high if PM2.5 is ranked by deciles.
+const hit=(r,i)=>r[14]>>i&1;
 const places=[['Seattle',-122.33,47.61,12,-7],['Tacoma',-122.44,47.25,-64,4],['Auburn',-122.23,47.307,16,-9],['Spokane',-117.42,47.66,-74,-13],['Yakima',-120.51,46.6,-60,-9],['Vancouver',-122.67,45.64,8,-12],['Bellingham',-122.48,48.75,-74,4],['Tri-Cities',-119.2,46.23,10,18],['Wenatchee',-120.31,47.42,9,-8]];
 const icon=color=>'<i style="background:'+color+'"></i>';
 const short=n=>n===NONE?'Other unincorporated areas':n==='Clear Lake CDP'?'Clear Lake (Pierce County)':n.replace(/ (city|town|CDP)$/,'');
@@ -132,9 +129,9 @@ function totals(kind){
  const m=new Map(),col=kind==='zip'?17:2;
  for(const r of rows){
   if(!r[col])continue;
-  let t=m.get(r[col]);if(!t)m.set(r[col],t={all:0,near:0,test:Array(10).fill(0),pm:0,resp:0,road:[0,0,0],county:r[3]});
+  let t=m.get(r[col]);if(!t)m.set(r[col],t={all:0,near:0,test:[0,0],pm:0,resp:0,road:[0,0,0],county:r[3]});
   t.all+=r[4];if(r[6]===3){t.near+=r[4];t.pm+=r[4]*r[7];t.resp+=r[4]*r[8]}
-  for(let i=0;i<10;i++)if(hit(r,i))t.test[i]+=r[4];
+  for(let i=0;i<2;i++)if(hit(r,i))t.test[i]+=r[4];
   if(r[6]===3)for(let i=0;i<3;i++)if(r[16]>>i&1)t.road[i]+=r[4]
  }
  return table[kind]=m
@@ -147,7 +144,6 @@ function outside(){
  return'<p>'+(v[2]>2000?'The nearest active railroad is <b>'+d+'</b> from the edge of '+esc(label(area))+'.':'An active railroad comes within <b>'+d+'</b> of the edge of '+esc(label(area))+', but no populated block point there is within 2 km of the tracks.')+'</p><p class="fine">No result does not mean the air is clean. It only means this map did not study this place.</p>'
 }
 const get=a=>totals(a.kind).get(a.id);
-const survive=t=>t.test.slice(1,9).filter(v=>v>=.5).length;
 const bar=(name,value,max,text)=>'<div class="bar"><span>'+name+'</span><div aria-hidden="true"><u style="width:'+Math.min(100,100*value/max)+'%"></u></div><b>'+text+'</b></div>';
 function profile(){
  const box=$('profile');
@@ -161,13 +157,11 @@ function profile(){
  }
  const t=get(area),title='<h2>'+esc(label(area))+'</h2>'+(area.kind==='city'&&kindOf(area.id)?'<p class="fine">'+kindOf(area.id)+'</p>':'');
  if(!t){box.innerHTML=title+'<p>'+'No populated census blocks here are within 2 km of an active railroad, so this area is outside the study.'+'</p>'+outside();return}
- const n=survive(t),near=t.near>=.5,list=[...totals(area.kind)].filter(v=>v[0]!==NONE&&v[1].test[0]>=.5).sort((a,b)=>b[1].test[0]-a[1].test[0]),rank=list.findIndex(v=>v[0]===area.id)+1;
+ const near=t.near>=.5,list=[...totals(area.kind)].filter(v=>v[0]!==NONE&&v[1].test[0]>=.5).sort((a,b)=>b[1].test[0]-a[1].test[0]),rank=list.findIndex(v=>v[0]===area.id)+1;
  let h=title+'<p class="lead">'+(area.kind==='city'&&area.id!==NONE?esc(t.county)+' County'+' · ':'')+(rank?('No. '+rank+' of '+list.length+(area.kind==='zip'?' ZIP codes':' places')+' with very high residents'):t.test[0]>=.5?'Census blocks outside every city, town and named community':'No very high priority blocks')+'</p>';
  h+='<dl><div><dt>'+'Residents within 500 m of rail'+'</dt><dd>'+fmt(t.near)+'</dd></div><div><dt>'+'In very high priority blocks'+'</dt><dd>'+fmt(t.test[0])+(near?' · '+pct(t.test[0],t.near):'')+'</dd></div></dl>';
  if(near){
   h+='<h3>'+'Average ranks near rail'+'</h3>'+bar('PM2.5',t.pm/t.near,10,(t.pm/t.near).toFixed(1)+'/10')+bar('Respiratory',t.resp/t.near,10,(t.resp/t.near).toFixed(1)+'/10');
-  h+='<h3>'+'Stress tests'+'</h3><p>'+(t.test[0]>=.5?('Still has very high residents in <b>'+n+' of 8</b> tests.'):n?('Has very high residents in <b>'+n+' of 8</b> tests, but not in the main result.'):'Has no very high residents in any of the 8 tests.')+'</p>';
-  h+='<details><summary>'+'See each test'+'</summary><table>'+tests.map((v,i)=>'<tr><td>'+testName(v)+'</td><td>'+fmt(t.test[i])+'</td></tr>').join('')+'</table></details>';
   const on=roads.map((v,i)=>[v[1],t.road[i]]).filter(v=>v[1]>=.5);
   h+='<h3>'+'Proposed coal routes, on existing tracks'+'</h3><p>'+(on.length?on.map(v=>v[0]+': '+fmt(v[1])+' residents within 500 m').join('<br>'):'No residents within 500 m of the three routes.')+'</p>'
  }
@@ -190,11 +184,9 @@ function plainProfile(box){
   if(!t)h+='<p>We found no homes here within 1.2 miles (2 km) of an active railroad, so this map has no result for this area.</p>'+outside();
   else if(t.near<.5)h+='<p>People here live more than 0.3 mile (500 m) from the tracks. None are in the group to check first.</p>';
   else{
-   const v=t.test[0],pm=t.pm/t.near,re=t.resp/t.near,n=survive(t),road=roads.map((r,i)=>[r[1],t.road[i]]).filter(r=>r[1]>=.5);
+   const v=t.test[0],pm=t.pm/t.near,re=t.resp/t.near,road=roads.map((r,i)=>[r[1],t.road[i]]).filter(r=>r[1]>=.5);
    h+='<p class="lead">'+(v>=.5?'This area should be checked early.':'This area is not in the group to check first.')+'</p><p>About <b>'+people(t.near)+' people</b> live within 0.3 mile (500 m) of the tracks. '+(v>=.5?'<b>'+(v>=t.near-.5?'All of them':'About '+people(v))+'</b> are in blocks to check first.':'None of them are in blocks to check first.')+'</p>';
    h+='<h3>Why?</h3>'+bar('Air particles',pm,10,word(pm))+bar('Breathing',re,10,word(re))+'<p class="fine">Air particles: '+pm.toFixed(1)+' of 10. Emergency visits for breathing problems: '+re.toFixed(1)+' of 10. Higher means more concern.</p>';
-   if(v>=.5)h+='<h3>How steady is this result?</h3><p>We repeated the calculation with 8 different rules. This area still had people in the top group <b>'+n+' of 8</b> times.</p>';
-   else if(n)h+='<h3>How steady is this result?</h3><p>We repeated the calculation with 8 different rules. With other rules, some people here were in the top group <b>'+n+' of 8</b> times, so this area may still be worth a look.</p>';
    h+='<h3>Coal trains</h3><p>'+(road.length?'Some people here live near a proposed coal train route: '+road.map(r=>r[0]).join(', ')+'. The tracks are already there. The proposal is to run coal trains on them.':'No one here lives within 0.3 mile of the proposed coal train routes on this map.')+'</p>';
   }
   if(t)h+='<p class="fine">This does not say that your air is unsafe today, or that trains made anyone sick.</p>';
@@ -203,7 +195,7 @@ function plainProfile(box){
  box.innerHTML=h;if($('toState'))$('toState').onclick=()=>pick(null);
 }
 function plainDetails(r){
- return '<h3>'+esc(short(r[2]))+'</h3><p>'+(r[4]<10?'Fewer than 10 people live':'About '+people(r[4])+' people live')+' in this block. The nearest tracks are '+far(r[5])+' away.</p><p class="big">'+icon(palettes[+safe][r.level])+names()[r.level]+' priority</p><h4>What makes up this result?</h4>'+bar('Near tracks',r[6],3,r[6]+' of 3')+bar('Air particles',r[7],10,r[7]+' of 10')+bar('Breathing',r[8],10,r[8]+' of 10')+'<p><small>Higher numbers mean more concern. Air and breathing numbers describe the whole census tract, not one home.</small></p>'+(hit(r,0)?'<p>It stayed in the top group in <b>'+passed(r)+' of 8</b> repeat checks.</p>':'')+(r[16]?'<p>It is near a proposed coal train route. Those tracks already exist.</p>':'')
+ return '<h3>'+esc(short(r[2]))+'</h3><p>'+(r[4]<10?'Fewer than 10 people live':'About '+people(r[4])+' people live')+' in this block. The nearest tracks are '+far(r[5])+' away.</p><p class="big">'+icon(palettes[+safe][r.level])+names()[r.level]+' priority</p><h4>What makes up this result?</h4>'+bar('Near tracks',r[6],3,r[6]+' of 3')+bar('Air particles',r[7],10,r[7]+' of 10')+bar('Breathing',r[8],10,r[8]+' of 10')+'<p><small>Higher numbers mean more concern. Air and breathing numbers describe the whole census tract, not one home.</small></p>'+(r[16]?'<p>It is near a proposed coal train route. Those tracks already exist.</p>':'')
 }
 
 /* ---------- Block details ---------- */
@@ -215,8 +207,6 @@ function details(r,lead=''){
   h+='<h3>'+esc(short(r[2]))+'</h3>'+esc(r[3])+' County'+(r[17]?' · ZIP '+r[17]:'')+'<br><small>'+'Block '+r[13]+'</small><p>'+fmt(r[4])+' residents · '+fmt(r[5])+' m to rail'+'</p><p class="big">'+icon(palettes[+safe][r.level])+names()[r.level]+' priority'+' · '+r[9]+'/30</p>';
   h+='<h4>'+'Why this score?'+'</h4>'+bar('Near rail',r[6],3,r[6]+'/3')+bar('PM2.5',r[7],10,r[7]+'/10')+bar('Respiratory',r[8],10,r[8]+'/10')+'<p><small>'+r[6]+' × ('+r[7]+' + '+r[8]+') ÷ 2 = '+r[9]+'</small></p>';
   h+=r[12]?'<p>PM2.5: '+'annual '+'<b>'+r[10]+'</b> · '+'24-hour '+'<b>'+r[11]+'</b> µg/m³</p>':'<p>'+'Outside PM2.5 grid coverage'+'</p>';
-  if(r[6]===3&&r[12])h+='<p>'+(test(r,0)?'Meets the PM2.5 screen':'Does not meet the PM2.5 screen')+'</p>';
-  if(passed(r))h+='<p>'+(hit(r,0)?'Stays very high in ':'Becomes very high in ')+'<b>'+passed(r)+' of 8'+'</b>'+' stress tests'+'</p>';
   if(r[16])h+='<p>'+'Within 500 m of a proposed coal route: '+roads.filter((_,i)=>r[16]>>i&1).map(v=>v[1]).join(', ')+'</p>'
  }
  $('tip').innerHTML=h;$('tip').querySelector('button').onclick=closeTip
@@ -227,7 +217,7 @@ function inspect(x,y){
  for(let list of visible)for(let row of list){let dist=Math.hypot((row.x-center[0])/res+c.clientWidth/2-x,(center[1]-row.y)/res+c.clientHeight/2-y);if(dist<best){best=dist;r=row}}
  details(r)
 }
-const test=(r,i)=>[r[10]>=5.5&&r[11]>=21&&r[8]>=8,r[10]>=5.5,r[11]>=21,r[10]>=5.5&&r[11]>=21][i];
+const test=(r,i)=>i?r[11]>=21:r[10]>=5.5;
 
 function legend(){
  if(!rows)return;
@@ -235,25 +225,24 @@ function legend(){
  const labels=groupNames(),sw=swatchSet(),far=res>SCHOOLS;
  $('legend').innerHTML='<div>'+labels.map((n,i)=>focus<0||focus===i?'<span>'+icon(sw[i])+n+'</span>':'').join('')+'</div><small class="wide">'+($('lines').checked?'<b>━━</b> '+'Active rail'+'　':'')+'</small>'+($('rings').checked?'<small class="bands">'+(pro()?'Distance from tracks: '+['0–500 m','500–1,000 m','1,000–2,000 m'].map((n,i)=>'<span><i style="background:'+ringColors[2-i]+'"></i>'+n+'</span>').join(''):'Tracks: closer <span class="near">'+[2,1,0].map(i=>'<i style="background:'+ringColors[i]+'"></i>').join('')+'</span> farther')+'</small>':'')+($('routes').checked?'<small><b class="key">Proposed coal train routes, on existing tracks</b><br>'+roads.map(v=>'<b style="color:'+v[2]+'">━━</b> '+v[1]).join('　')+'</small>':'')+($('sites').checked?'<small><b style="color:#111827">■</b> '+'Hospital'+'　'+(far?'Zoom in to see schools':'<b style="color:#1b4f9c">■</b> '+'School')+'</small>':'')
 }
-const groupNames=()=>mode===2?cmp():mode?['Other valid blocks','Meets criteria']:names();
+const groupNames=()=>mode?['Below the cutoff','At or above the cutoff']:names();
 function update(){
  if(!rows)return;
  selected=null;$('tip').hidden=true;
- let filter=+$('filter').value,sums=Array([5,2,4][mode]).fill(0),near=totals('city'),ranking=new Map(),total=0,nearHere=0;
+ let filter=+$('filter').value,sums=Array([5,2][mode]).fill(0),near=totals('city'),ranking=new Map(),total=0,nearHere=0;
  visible=sums.map(()=>[]);
  const share=byShare&&(mode||!filter||filter===3);
  for(const r of rows){
- if(mode===2?(r[6]!==3&&!hit(r,filter)):mode?(r[6]!==3||!r[12]):(filter&&r[6]!==filter))continue;
- const group=mode===2?hit(r,0)+2*hit(r,filter):mode?+test(r,filter):r.level,flag=focus<0?(mode===2?group>1:group===sums.length-1):group===focus;
+ if(mode?(r[6]!==3||!r[12]):(filter&&r[6]!==filter))continue;
+ const group=mode?+test(r,filter):r.level,flag=focus<0?group===sums.length-1:group===focus;
  if(flag&&r[2]!==NONE&&(!share||r[6]===3))ranking.set(r[2],(ranking.get(r[2])||0)+r[4]);
  if(!inArea(r))continue;
  total+=r[4];if(r[6]===3)nearHere+=r[4];sums[group]+=r[4];if(focus<0||flag)visible[group].push(r)
  }
  const labels=groupNames(),sw=swatchSet(),ix=focus<0?sums.length-1:focus;
- if(mode===2&&focus<0){$('number').textContent=fmt(sums[2]+sums[3]);$('caption').textContent='Estimated residents flagged in this test · '+(sums[1]+sums[3]?pct(sums[3],sums[1]+sums[3])+' of the main result stays flagged':'none in the main result')}
- else{
+ {
   // Very high blocks exist only within 500 m, so their share uses the same near-rail base as the Share list.
-  const nearBase=mode===1||mode===2||ix===4&&nearHere>0||filter===3,den=nearBase&&mode===0?nearHere:total;
+  const nearBase=mode===1||ix===4&&nearHere>0||filter===3,den=nearBase&&mode===0?nearHere:total;
   $('number').textContent=fmt(sums[ix]);
   $('caption').textContent='Estimated residents · '+labels[ix].toLowerCase()+' · '+(den?pct(sums[ix],den)+(nearBase?' of residents within 500 m of rail':filter?' of residents in this distance band':' of residents within 2 km of rail'):'—')
  }
@@ -261,8 +250,8 @@ function update(){
  Array.from($('summary').children).forEach((btn,i)=>btn.onclick=()=>{focus=focus===i?-1:i;update();$('summary').children[i].focus()});
  legend();
  const iso=' Select a row to isolate it.';
- $('note').textContent=mode===2?testChange(tests[filter])+'. Compare with the main result of 101,522 residents statewide.'+iso:(mode?'Within 500 m · valid grid only. ':'Within the selected distance band. ')+fmt(total)+' residents total.'+iso;
- $('ranking').textContent=!pro()?'Places with the most people to check first':(share?'Highest shares · ':'Top places · ')+(mode===2&&focus<0?'Flagged in this test':labels[ix]);
+ $('note').textContent=(mode?'Homes within 500 m of rail. This view does not change the priority score. ':'Within the selected distance band. ')+fmt(total)+' residents total.'+iso;
+ $('ranking').textContent=!pro()?'Places with the most people to check first':(share?'Highest shares · ':'Top places · ')+labels[ix];
  $('sharenote').textContent=share?'Share of residents within 500 m of rail. Places with at least 1,000 near-rail residents.':byShare?'Shares apply within 500 m. Showing counts for this band.':'';
  $('rank').replaceChildren();
  const list=[...ranking].map(([k,n])=>[k,n,n/near.get(k).near]).filter(v=>!share||near.get(v[0]).near>=1000).sort((a,b)=>share?b[2]-a[2]||b[1]-a[1]:b[1]-a[1]);
@@ -275,8 +264,8 @@ function pick(a){
  $('place').value=a&&a.kind==='city'?a.id:'';$('search').value=a?label(a).replace(/^ZIP /,''):'';say('');
  document.querySelector('aside').scrollTop=0;update();fit()
 }
-function method(i,f=0){mode=i;focus=-1;['score','pm','stress'].forEach((id,n)=>$(id).setAttribute('aria-pressed',n===i));fill(f);update()}
-function fill(f){$('filter').replaceChildren(...(mode===2?tests.map(testName):mode?screens():bands()).map((s,k)=>new Option(s,k)));$('filter').value=f}
+function method(i,f=0){mode=i;focus=-1;['score','pm'].forEach((id,n)=>$(id).setAttribute('aria-pressed',n===i));fill(f);update()}
+function fill(f){$('filter').replaceChildren(...(mode?screens():bands()).map((s,k)=>new Option(s,k)));$('filter').value=f}
 
 /* ---------- Search by city, ZIP code or address ---------- */
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
@@ -375,29 +364,29 @@ async function compare(){
  if(miss.length){out.innerHTML='<p class="bad">'+esc(miss.map(label).join(', '))+': no residents within 500 m of active rail.'+'</p>';return}
  const line=(n,f,show,max)=>{const v=s.map(f),m=max||Math.max(...v)||1;return'<tr><th scope="row">'+n+'</th>'+v.map(x=>'<td>'+show(x)+'<div class="mini" aria-hidden="true"><u style="width:'+100*x/m+'%"></u></div></td>').join('')+'</tr>'};
  const p=x=>Math.round(x)+'%',one=x=>x.toFixed(1)+'/10';
- out.innerHTML='<table><tr><td></td><th scope="col">'+esc(label(a))+'</th><th scope="col">'+esc(label(b))+'</th></tr>'+line('Residents within 500 m',t=>t.near,fmt)+line('Very high residents',t=>t.test[0],fmt)+line('Share very high',t=>100*t.test[0]/t.near,p,100)+line('Share if PM2.5 uses deciles',t=>100*t.test[8]/t.near,p,100)+line('Average PM2.5 rank',t=>t.pm/t.near,one,10)+line('Average respiratory rank',t=>t.resp/t.near,one,10)+line('Stress tests with very high residents',survive,x=>x+' of 8',8)+line('Near the Gorge and I-5 route',t=>t.road[0],fmt)+line('Near the Stampede Pass route',t=>t.road[1],fmt)+'</table>';
+ out.innerHTML='<table><tr><td></td><th scope="col">'+esc(label(a))+'</th><th scope="col">'+esc(label(b))+'</th></tr>'+line('Residents within 500 m',t=>t.near,fmt)+line('Very high residents',t=>t.test[0],fmt)+line('Share very high',t=>100*t.test[0]/t.near,p,100)+line('Share if PM2.5 uses deciles',t=>100*t.test[1]/t.near,p,100)+line('Average PM2.5 rank',t=>t.pm/t.near,one,10)+line('Average respiratory rank',t=>t.resp/t.near,one,10)+line('Near the Gorge and I-5 route',t=>t.road[0],fmt)+line('Near the Stampede Pass route',t=>t.road[1],fmt)+'</table>';
  const [q,r]=s,x=100*q.test[0]/q.near,y=100*r.test[0]/r.near,A=esc(label(a)),B=esc(label(b)),same=a.kind===b.kind&&a.id===b.id;
  if(!same&&fmt(q.test[0])!==fmt(r.test[0])&&Math.round(x)!==Math.round(y)){const m=q.test[0]>r.test[0]?A:B,h=x>y?A:B;out.innerHTML+='<p class="lead">'+(m===h?(m+' has both more very high residents and a higher share.'):(m+' has more very high residents, but '+h+' has a higher share.'))+'</p>'}
 }
 
 /* ---------- Download, links and views ---------- */
 function csv(kind){
- const head=[kind==='zip'?'ZIP':'Place','ResidentsWithin2km','ResidentsWithin500m','VeryHighResidents','VeryHighSharePct','AvgPM25RankNearRail','AvgRespiratoryRankNearRail',...tests.slice(1).map(t=>t.test),'Within500m_GorgeI5','Within500m_StampedePass','Within500m_StevensPass'];
+ const head=[kind==='zip'?'ZIP':'Place','ResidentsWithin2km','ResidentsWithin500m','VeryHighResidents','VeryHighSharePct','AvgPM25RankNearRail','AvgRespiratoryRankNearRail','VeryHighIfPM25Deciles','Within500m_GorgeI5','Within500m_StampedePass','Within500m_StevensPass'];
  const q=v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v,f=v=>Math.round(v*10)/10;
- const body=[...totals(kind)].sort((a,b)=>b[1].test[0]-a[1].test[0]||b[1].near-a[1].near).map(([k,t])=>[k,f(t.all),f(t.near),f(t.test[0]),t.near?f(100*t.test[0]/t.near):'',t.near?f(t.pm/t.near):'',t.near?f(t.resp/t.near):'',...t.test.slice(1).map(f),...t.road.map(f)]);
+ const body=[...totals(kind)].sort((a,b)=>b[1].test[0]-a[1].test[0]||b[1].near-a[1].near).map(([k,t])=>[k,f(t.all),f(t.near),f(t.test[0]),t.near?f(100*t.test[0]/t.near):'',t.near?f(t.pm/t.near):'',t.near?f(t.resp/t.near):'',f(t.test[1]),...t.road.map(f)]);
  return'\ufeff'+[head,...body].map(r=>r.map(q).join(',')).join('\r\n')
 }
 function download(kind){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv(kind)],{type:'text/csv;charset=utf-8'}));a.download='rail-air-'+(kind==='zip'?'zip-codes':'cities')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 // Addresses are never written to the link.
 function save(){
  const p=new URLSearchParams();if(area)p.set(area.kind,area.kind==='zip'?area.id:short(area.id));if(area&&area.id===NONE)p.delete('city');
- if(mode)p.set('view',['','pm','stress'][mode]);if(+$('filter').value)p.set('option',$('filter').value);if($('routes').checked)p.set('routes','1');p.set('for',audience);if(base!=='light')p.set('map',base);
+ if(mode)p.set('view',['','pm'][mode]);if(+$('filter').value)p.set('option',$('filter').value);if($('routes').checked)p.set('routes','1');p.set('for',audience);if(base!=='light')p.set('map',base);
  history.replaceState(null,'',p.size?'#'+p:location.pathname+location.search)
 }
 async function restore(){
  const p=new URLSearchParams(location.hash.slice(1)),fresh=!location.hash;
  const who=p.get('for')==='health'||(!p.has('for')&&p.has('view'))?'health':'residents';
- const m=who==='health'?Math.max(0,['','pm','stress'].indexOf(p.get('view')||'')):0,n=[4,4,tests.length][m],f=who==='health'?+p.get('option'):0;
+ const m=who==='health'?Math.max(0,['','pm'].indexOf(p.get('view')||'')):0,n=[4,2][m],f=who==='health'?+p.get('option'):0;
  if(p.get('map') in bases){base=p.get('map');$('base').value=base}credit();
  $('routes').checked=p.get('routes')==='1';
  const a=p.get('zip')||p.get('city');
@@ -425,7 +414,7 @@ $('helpOpen').onclick=()=>$('help').showModal();$('closeHelp').onclick=()=>$('he
 $('openCompare').onclick=openCompare;$('closeCompare').onclick=()=>$('compare').close();$('a1').onchange=$('a2').onchange=compare;$('compareForm').onsubmit=e=>{e.preventDefault();compare()};
 const typedPlace=predict($('search'),v=>search(v));for(const k of ['a1','a2'])predict($(k),()=>compare());
 $('searchForm').onsubmit=e=>{e.preventDefault();search(typedPlace())};$('search').onfocus=()=>loadZips().catch(()=>{});
-$('score').onclick=()=>method(0);$('pm').onclick=()=>method(1);$('stress').onclick=()=>method(2);
+$('score').onclick=()=>method(0);$('pm').onclick=()=>method(1);
 for(const [id,v] of [['bycount',false],['byshare',true]])$(id).onclick=()=>{byShare=v;$('bycount').setAttribute('aria-pressed',!v);$('byshare').setAttribute('aria-pressed',v);update()};
 $('place').onchange=e=>pick(e.target.value?{kind:'city',id:e.target.value}:null);$('filter').onchange=()=>{focus=-1;update()};$('home').onclick=()=>pick(null);
 $('lines').onchange=$('rings').onchange=$('sites').onchange=()=>{legend();redraw()};
@@ -443,14 +432,13 @@ $('map').addEventListener('keydown',e=>{
 new ResizeObserver(redraw).observe(c);
 async function start(){
  if(innerWidth<=800)$('layers').open=false;
- const data=await Promise.all(['blocks','state','rail','2000','1000','500','routes','sites','tests','away'].map(async n=>{let r=await fetch(n+'.json');if(!r.ok)throw Error(n);return r.json()}));
+ const data=await Promise.all(['blocks','state','rail','2000','1000','500','routes','sites','away'].map(async n=>{let r=await fetch(n+'.json');if(!r.ok)throw Error(n);return r.json()}));
  rows=data[0];for(let r of rows){[r.x,r.y]=xy(r[0],r[1]);r.level=Math.ceil(r[9]/6)-1}
  state=path(data[1].flat());rail=path(data[2]);rings=data.slice(3,6).map(v=>path(v.flat()));
- routes=roads.map(v=>path(data[6][v[0]]));sites=data[7];for(const s of sites)[s.x,s.y]=xy(s[0],s[1]);tests=data[8];away=data[9];
+ routes=roads.map(v=>path(data[6][v[0]]));sites=data[7];for(const s of sites)[s.x,s.y]=xy(s[0],s[1]);away=data[8];
  const cdp=n=>/ CDP$/.test(n),far=Object.keys(away);
  for(const [title,list] of [['Cities and towns',cityList().filter(n=>!cdp(n))],['Unincorporated communities',[...cityList().filter(cdp),NONE]],['Cities outside the study area',far.filter(n=>!cdp(n))],['Unincorporated, outside the study area',far.filter(cdp)]]){
   const g=document.createElement('optgroup');g.label=title;g.append(...list.map(n=>new Option(short(n),n)));$('place').append(g)}
- $('testRules').innerHTML=tests.map(t=>'<tr><td>'+t.test+'</td><td>'+t.change+'</td><td>'+fmt(t.residents)+'</td></tr>').join('');
  await restore();$('status').hidden=true;loadZips().catch(()=>{});
  window.addEventListener('hashchange',restore);
  try{
