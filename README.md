@@ -1,6 +1,6 @@
 # Rail & Air | Washington State
 
-Interactive companion to Layout 05. This static site uses ArcGIS Maps SDK for JavaScript 5.2 from Esri. A canvas overlay draws the basemap tiles, simplified government geometries and precomputed block records. Built-in map controls take over if the SDK cannot load.
+Interactive companion to the final printed map (`map.pdf`). This static site uses ArcGIS Maps SDK for JavaScript 5.2 from Esri. A canvas overlay draws the basemap tiles, simplified government geometries and precomputed block records. Built-in map controls take over if the SDK cannot load.
 
 Run a local HTTP server in this directory, for example `python -m http.server 8000`, then open http://localhost:8000/. GitHub Pages serves the root of main. No API key or build step is needed.
 

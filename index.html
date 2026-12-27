@@ -6,21 +6,22 @@
 <script type="module" src="https://js.arcgis.com/5.2/" id="sdk"></script>
 <script src="app.js" defer></script></head>
 <body><a class="skip" href="#search">Skip to search</a>
-<header><svg aria-hidden="true" viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="#9ae1d5" stroke-width="3"><path d="M7 39 18 5M26 39 30 5M13 10h22M10 18h24M6 26h27M3 34h29"/></svg><strong>Rail & Air</strong><span>Washington State</span>
+<header><svg aria-hidden="true" viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="#f5cb5c" stroke-width="3"><path d="M7 39 18 5M26 39 30 5M13 10h22M10 18h24M6 26h27M3 34h29"/></svg><strong>Rail & Air</strong><span>Washington State</span>
 <div class="switch" role="group" aria-label="Choose a view"><button id="for-residents" aria-pressed="true">Residents</button><button id="for-health" aria-pressed="false">Health Department</button></div>
 <nav><button id="technical" class="pro">Formulas and sources</button><a class="pro" href="map.pdf" target="_blank">Print map ↗</a><button id="helpOpen">Help</button></nav></header>
 <main><section id="map" tabindex="0" aria-label="Map of Washington rail corridors">
 <div id="view"></div><canvas id="marks" role="img"></canvas>
 <div class="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="home" aria-label="Show all Washington">⌂</button></div>
+<div class="spots pro" role="group" aria-label="Zoom to a priority area"><span>Zoom to</span><button data-spot="0">Tacoma to Seattle</button><button data-spot="1">Yakima Valley</button><button data-spot="2">Spokane</button></div>
 <details id="layers" open><summary>Map layers</summary>
 <label for="base" class="row"><span>Basemap</span><select id="base"><option value="light">Light gray</option><option value="streets">Streets</option><option value="topo">Topographic</option><option value="imagery">Satellite</option><option value="plain">None</option></select></label>
 <label><input type="checkbox" id="lines" checked> <span>Active railroads</span></label>
 <label><input type="checkbox" id="rings" checked> <span>Distance from tracks</span></label>
-<label><input type="checkbox" id="routes" checked> <span>Proposed coal routes (existing tracks)</span></label>
+<label><input type="checkbox" id="routes"> <span>Proposed coal routes (existing tracks)</span></label>
 <label><input type="checkbox" id="sites"> <span>Schools and hospitals</span></label>
 <label><input type="checkbox" id="safe"> <span>Color-blind friendly colors</span></label></details>
 <div id="tip" role="region" aria-live="polite" aria-label="Details" hidden></div><div id="status" role="status">Loading Washington…</div>
-<div id="legend"></div><span id="credit"></span>
+<div id="legend"></div><div id="scale" class="pro" aria-hidden="true"><b></b><i></i></div><span id="credit"></span>
 </section>
 <aside>
 <h1 class="res">Is your neighborhood near the tracks a place to check first?</h1>
@@ -32,13 +33,33 @@
 <p id="found" role="status"></p><p class="fine">Addresses are sent to the U.S. Census geocoder. This app does not save them.</p></form>
 <label class="title" for="place">Or choose a community</label><select id="place"><option value="">All Washington</option></select>
 <section id="profile" aria-live="polite"></section>
-<section id="proposal" aria-labelledby="proposalTitle"><h2 id="proposalTitle">Where would coal trains run?</h2>
+<section id="read" aria-labelledby="readTitle"><h2 id="readTitle">How to read this map</h2>
+<div class="res"><ul class="keys"><li><span><i class="dot" data-level="4"></i></span><p><b>Dark purple dot:</b> check here first.</p></li>
+<li><span><i class="dot" data-level="3"></i><i class="dot" data-level="2"></i></span><p><b>Red and dark orange dots:</b> check after the dark purple ones.</p></li>
+<li><span><i class="dot" data-level="1"></i><i class="dot" data-level="0"></i></span><p><b>Light orange and yellow dots:</b> lower priority.</p></li>
+<li><span><i class="band" style="background:#a9bcc9"></i><i class="band" style="background:#c9d6df"></i><i class="band" style="background:#e2e9ee"></i></span><p><b>Gray-blue bands:</b> distance from the tracks. Darker is closer.</p></li>
+<li><span><i class="rail"></i></span><p><b>Dark line:</b> train tracks in use.</p></li></ul>
+<p>Each dot is a block where people live. <b>Tap a dot</b> to see its result, or search for your city, ZIP code or address.</p></div>
+<div class="pro"><h3>Dots: priority score of each census block</h3><ul class="keys two"><li><span><i class="dot" data-level="4"></i></span><p>Very high, &gt;24 to 30</p></li><li><span><i class="dot" data-level="3"></i></span><p>High, &gt;18 to 24</p></li><li><span><i class="dot" data-level="2"></i></span><p>Moderate, &gt;12 to 18</p></li><li><span><i class="dot" data-level="1"></i></span><p>Low, &gt;6 to 12</p></li><li><span><i class="dot" data-level="0"></i></span><p>Very low, up to 6</p></li></ul>
+<h3>Bands and line</h3><ul class="keys two"><li><span><i class="band" style="background:#a9bcc9"></i></span><p>0–500 m from rail</p></li><li><span><i class="band" style="background:#c9d6df"></i></span><p>500–1,000 m</p></li><li><span><i class="band" style="background:#e2e9ee"></i></span><p>1,000–2,000 m</p></li><li><span><i class="rail"></i></span><p>Active railroad</p></li></ul>
+<p>Select a dot to see its ranks and score. Dots crowd together where city blocks are small. That does not mean more pollution, and no density surface was calculated.</p>
+<p class="fine">These colors apply to Priority score. PM2.5 screen and Stress tests use other colors, shown in the map legend.</p></div></section>
+<section id="simple" class="res" aria-labelledby="simpleTitle"><h2 id="simpleTitle">How did we choose the places?</h2>
+<p>We looked at three things:</p><ul><li><b>Tracks:</b> how close people live to the trains. Closer counts more.</li><li><b>Air:</b> how many tiny particles are in the air.</li><li><b>Breathing:</b> how often people go to the emergency room for breathing problems.</li></ul>
+<p>The air and breathing numbers come from the Washington Department of Health. We put the three together to make our own priority. It is not an official ranking.</p></section>
+<section id="how" class="pro" aria-labelledby="howTitle"><h2 id="howTitle">How the score was calculated</h2>
+<ol><li><b>Start with homes near rail.</b><span class="pro"> 47,946 populated census blocks within 2 km of active rail.</span></li>
+<li><b>Give closer blocks more weight.</b> We chose these weights for this project.<span class="bandkey"><i style="background:#a9bcc9"></i><span class="pro">0–500 m: weight 3</span></span><span class="bandkey"><i style="background:#c9d6df"></i><span class="pro">500–1,000 m: weight 2</span></span><span class="bandkey"><i style="background:#e2e9ee"></i><span class="pro">1,000–2,000 m: weight 1</span></span></li>
+<li><b>Average two official health ranks.</b> The Washington Department of Health (DOH) ranks each area from 1 to 10 for air particles (PM2.5) and for emergency visits for breathing problems.<span class="pro"> Fields <code>PM2_5_Rank</code> and <code>Respiratory_Disease_Rank</code>, by census tract, <a href="https://www.arcgis.com/home/item.html?id=ce7a907e56ce4b949b048123e0e7af09" target="_blank" rel="noopener">Environmental Health Disparities Map v3</a>.</span></li>
+<li><b>Multiply, then sort into five levels.</b> The score goes from 1 to 30. Above 24 is very high. This score is our own. It uses DOH ranks, but it is not a DOH ranking.</li></ol>
+<p class="example">Example from Tacoma: <b>3 × (7 + 10) ÷ 2 = 25.5</b>, very high.</p></section>
+<details id="proposal"><summary><h2 id="proposalTitle">Where would coal trains run?</h2></summary>
 <p class="tag">Existing tracks. No new tracks are proposed.</p>
 <p class="res">The proposal looks at three routes for coal trains. The tracks are already there, and trains can use them today. What would change is that more uncovered coal trains could pass by.</p>
 <p class="pro">The scenario proposes coal traffic on three BNSF routes over existing active track. Another 45,560 very high residents live near other active lines.</p>
-<ul><li><i style="background:#6a3fb0"></i><b>Columbia Gorge and I-5</b><span class="res"> Trains loaded with coal</span><span class="pro"> Loaded trains. 39,127 very high residents within 500 m</span></li><li><i style="background:#2f7d4f"></i><b>Stevens Pass</b><span class="res"> Trains loaded with coal</span><span class="pro"> Loaded trains. No very high residents within 500 m</span></li><li><i style="background:#c2661b"></i><b>Stampede Pass</b><span class="res"> Empty trains going back</span><span class="pro"> Empty trains. 16,836 very high residents near this route only</span></li></ul><button id="seeRoutes">See the routes on the map</button>
+<ul><li><i style="background:#0b63ce"></i><b>Columbia Gorge and I-5</b><span class="res"> Trains loaded with coal</span><span class="pro"> Loaded trains. 39,127 very high residents within 500 m</span></li><li><i style="background:#1d7d46"></i><b>Stevens Pass</b><span class="res"> Trains loaded with coal</span><span class="pro"> Loaded trains. No very high residents within 500 m</span></li><li><i style="background:#00a3ad"></i><b>Stampede Pass</b><span class="res"> Empty trains going back</span><span class="pro"> Empty trains. 16,836 very high residents near this route only</span></li></ul><button id="seeRoutes">See the routes on the map</button>
 <p class="fine res">This is a project proposal based on a 2012 study. It is not an approved plan or a train schedule.</p>
-<p class="fine pro">Project scenario based on Heavy Traffic Ahead (2012), traced on WSDOT active lines. Not an approved plan or current train counts.</p></section>
+<p class="fine pro">Project scenario based on Heavy Traffic Ahead (2012), traced on WSDOT active lines. Not an approved plan or current train counts.</p></details>
 <div class="pro">
 <div class="title">Method</div>
 <div class="tabs"><button id="score" aria-pressed="true">Priority score</button><button id="pm" aria-pressed="false">PM2.5 screen</button><button id="stress" aria-pressed="false">Stress tests</button></div>
@@ -51,10 +72,9 @@
 <section class="res" id="words"><div class="title">What do these words mean?</div>
 <details><summary>PM2.5, or air particles</summary><p>Tiny particles from smoke, engines, industry and dust. They are much thinner than a hair, so they can go deep into the lungs.</p><p>The state gives each area a number from 1 to 10. A 10 means the most particles.</p></details>
 <details><summary>Breathing number</summary><p>It ranks how often people in the area went to the emergency room for breathing problems linked to air quality in 2023. A 10 is among the highest in the state.</p></details>
-<details><summary>Priority</summary><p>It combines three things: how close people live to the tracks, air particles and breathing problems. Dark red means very high, so check there first.</p></details>
+<details><summary>Priority</summary><p>It combines three things: how close people live to the tracks, air particles and breathing problems. Dark purple means very high, so check there first.</p></details>
 <details><summary>Stress test, or repeat check</summary><p>It has nothing to do with personal stress. We change the rules of the calculation 8 ways and look again. If a place stays in the top group, the result depends less on the rules we chose.</p></details>
 <details><summary>Proposed coal train routes</summary><p>Three routes where this project proposes coal trains would run. All three use <b>tracks that already exist</b>. No new tracks are proposed.</p><p>A 2012 study described them. They are not an approved plan or a count of trains running today.</p></details>
-<details><summary>Dots and blue bands</summary><p>Each dot is a census block, often about the size of a city block, where people live. The blue bands show distance from the tracks, up to 1.2 miles (2 km).</p></details>
 <div class="title">How can I use this?</div>
 <ul><li>See whether your area is in the group to check first.</li><li>Share your area’s page at a community or council meeting.</li><li>Ask your health department about air monitoring near the tracks.</li><li>See today’s air quality at <a href="https://www.airnow.gov/" target="_blank" rel="noopener">AirNow</a>. This map does not show live air.</li></ul></section>
 <div class="actions"><button id="openCompare" class="pro">Compare two places</button><button id="copy">Copy link to this view</button><button id="csvCity" class="pro">Download cities (CSV)</button><button id="csvZip" class="pro">Download ZIP codes (CSV)</button></div><p id="copied" role="status"></p>
@@ -65,6 +85,7 @@
 <tr><td>Residents / Health Department</td><td>Switches between plain words and the technical view.</td></tr>
 <tr><td>Search</td><td>Finds a city, ZIP code or street address.</td></tr>
 <tr><td>+ &nbsp; − &nbsp; ⌂</td><td>Zoom in, zoom out, show all of Washington.</td></tr>
+<tr class="pro"><td>Zoom to</td><td>Moves the map to one of three areas with very high priority blocks.</td></tr>
 <tr><td>Map layers</td><td>Changes the background map. Shows or hides railroads, distance bands, proposed coal routes, schools and hospitals.</td></tr>
 <tr><td>A dot on the map</td><td>Shows the result for that block and what makes it up.</td></tr>
 <tr><td>Copy link to this view</td><td>Copies a link that opens the same place. Addresses are not included.</td></tr>

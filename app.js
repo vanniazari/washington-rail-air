@@ -12,19 +12,21 @@ let area=null,pin=null,zips=null,zipLoad=null,zipPath=null,base='light',safe=fal
 const NONE='Outside Census places';
 // Places with no populated block in the study: name -> [lon, lat, metres from the place edge to active rail].
 let away={};
-const palettes=[['#78bdb5','#207989','#e6a326','#d95821','#941338'],['#ecd95a','#b3a772','#7f7c75','#4a546c','#00204d']];
-const cmpSets=[['#8fa6af','#e6a326','#207989','#941338'],['#9aa3a8','#e69f00','#56b4e9','#00204d']];
-const pmSets=[['#738d9b','#a41954'],['#9aa3a8','#00204d']];
+// Distance bands from farthest to nearest. The legend and the print map use the same colors.
+const ringColors=['#e2e9ee','#c9d6df','#a9bcc9'];
+const palettes=[['#f5cb5c','#f09c2e','#de6420','#b8202b','#5c0b48'],['#ecd95a','#b3a772','#7f7c75','#4a546c','#00204d']];
+const cmpSets=[['#8fa0ab','#f09c2e','#1b6fb3','#5c0b48'],['#9aa3a8','#e69f00','#56b4e9','#00204d']];
+const pmSets=[['#738d9b','#5c0b48'],['#9aa3a8','#00204d']];
 const swatchSet=()=>[palettes,pmSets,cmpSets][mode][+safe];
 const names=()=>'Very low|Low|Moderate|High|Very high'.split('|');
 const screens=()=>['Both PM measures + respiratory rank ≥ 8','Annual PM2.5 ≥ 5.5 µg/m³','24-hour PM2.5 ≥ 21 µg/m³','Both PM measures'];
 const bands=()=>['All bands · within 2 km','Over 1 km to 2 km','Over 500 m to 1 km','0 to 500 m'];
 const cmp=()=>['Other blocks within 500 m','Main result only','New in this test','In both'];
 const testName=t=>t.test,testChange=t=>t.change;
-const roads=[['loaded','Gorge and I-5','#6a3fb0','Gorge e I-5'],['ret','Stampede Pass','#c2661b','Stampede Pass'],['stevens','Stevens Pass','#2f7d4f','Stevens Pass']];
+const roads=[['loaded','Gorge and I-5','#0b63ce','Gorge e I-5'],['ret','Stampede Pass','#00a3ad','Stampede Pass'],['stevens','Stevens Pass','#1d7d46','Stevens Pass']];
 // Column 14 is a bit mask. Bit 0 is the main result, bits 1-8 the stress tests, bit 9 Layout 04.
 const hit=(r,i)=>r[14]>>i&1,passed=r=>{let n=0;for(let i=1;i<9;i++)n+=hit(r,i);return n};
-const places=[['Seattle',-122.33,47.61,12,-7],['Tacoma',-122.44,47.25,-67,9],['Spokane',-117.42,47.66,-74,-13],['Yakima',-120.51,46.6,-60,-9],['Vancouver',-122.67,45.64,8,-12],['Bellingham',-122.48,48.75,11,5],['Tri-Cities',-119.2,46.23,10,18],['Wenatchee',-120.31,47.42,9,-8]];
+const places=[['Seattle',-122.33,47.61,12,-7],['Tacoma',-122.44,47.25,-64,4],['Auburn',-122.23,47.307,16,-9],['Spokane',-117.42,47.66,-74,-13],['Yakima',-120.51,46.6,-60,-9],['Vancouver',-122.67,45.64,8,-12],['Bellingham',-122.48,48.75,-74,4],['Tri-Cities',-119.2,46.23,10,18],['Wenatchee',-120.31,47.42,9,-8]];
 const icon=color=>'<i style="background:'+color+'"></i>';
 const short=n=>n===NONE?'Other unincorporated areas':n==='Clear Lake CDP'?'Clear Lake (Pierce County)':n.replace(/ (city|town|CDP)$/,'');
 const label=a=>a.kind==='zip'?'ZIP '+a.id:short(a.id);
@@ -78,6 +80,15 @@ function fit(){
 }
 let queued=false;
 function redraw(){if(!queued)requestAnimationFrame(()=>{queued=false;draw()});queued=true}
+// Ground distance at the map center, because Web Mercator stretches with latitude.
+function scaleBar(){
+ const lat=2*Math.atan(Math.exp(center[1]/radius))-Math.PI/2,m=res*Math.cos(lat),unit=pro()?1000:1609.344;
+ const n=[.1,.25,.5,1,2,5,10,20,50,100,200].filter(v=>v*unit/m<=130).pop()||.1;
+ $('scale').firstChild.textContent=n+(pro()?' km':n===1?' mile':' miles');$('scale').lastChild.style.width=n*unit/m+'px'
+}
+// The same three areas as maps B, C and D of the print map: west, south, east, north.
+const spots=[[-122.62,47.1,-122.12,47.66],[-120.75,46.3,-120.2,46.65],[-117.56,47.58,-117.18,47.76]];
+function spot(i){const [w,s,e,n]=spots[i],a=xy(w,s),b=xy(e,n);closeTip();show([a[0],b[0]],[a[1],b[1]],0);if(innerWidth<=800)$('map').scrollIntoView()}
 function draw(){
  if(!state)return;
  if(view){center=[view.center.x,view.center.y];res=view.resolution}
@@ -88,10 +99,10 @@ function draw(){
  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
  if(B)drawTiles(B[0],B[2],ox,oy,w,h);
  ctx.save();ctx.translate(ox,oy);ctx.scale(1/res,1/res);
- if(!B){ctx.fillStyle='#f7f6ee';ctx.fill(state,'evenodd')}
+ if(!B){ctx.fillStyle='#f3f1ea';ctx.fill(state,'evenodd')}
  ctx.strokeStyle=dark?'#ffffffaa':B?'#7f979c':'#acbfbc';ctx.lineWidth=res;if(!B||res>150)ctx.stroke(state);
- if($('rings').checked)rings.forEach((p,i)=>{ctx.globalAlpha=dark?.27:B?.42:1;ctx.fillStyle=['#a9d3e0','#7fbdd3','#4f9dbd'][i];ctx.fill(p,'evenodd');ctx.globalAlpha=1});
- if($('lines').checked){if(dark||(B&&res<100)){ctx.lineWidth=res*(res<100?4:2.4);ctx.strokeStyle='#ffffffcc';ctx.stroke(rail)}ctx.lineWidth=res*(res<100?1.6:.85);ctx.strokeStyle='#253c50';ctx.stroke(rail)}
+ if($('rings').checked)rings.forEach((p,i)=>{ctx.globalAlpha=dark?.5:B?.88:1;ctx.fillStyle=ringColors[i];ctx.fill(p,'evenodd');ctx.globalAlpha=1});
+ if($('lines').checked){if(dark||(B&&res<100)){ctx.lineWidth=res*(res<100?4:2.4);ctx.strokeStyle='#ffffffcc';ctx.stroke(rail)}ctx.lineWidth=res*(res<100?1.6:.85);ctx.strokeStyle='#14283a';ctx.stroke(rail)}
  if($('routes').checked)routes.forEach((p,i)=>{ctx.lineWidth=res*(res<100?5:w<550?4:6);ctx.strokeStyle=roads[i][2];ctx.stroke(p)});
  if(zipPath){ctx.setLineDash([7*res,4*res]);ctx.lineWidth=res*4.5;ctx.strokeStyle='#ffffffd0';ctx.stroke(zipPath);ctx.lineWidth=res*2;ctx.strokeStyle='#102232';ctx.stroke(zipPath);ctx.setLineDash([])}
  ctx.restore();
@@ -100,17 +111,17 @@ function draw(){
   let list=visible[group];ctx.fillStyle=colors[group];ctx.beginPath();
   let size=rad*(.78+.12*group+(mode&&group ? .4 : 0));
   for(let r of list){let x=ox+r.x/res,y=oy-r.y/res;if(x<0||y<0||x>w||y>h)continue;ctx.moveTo(x+size,y);ctx.arc(x,y,size,0,6.284)}
-  ctx.fill();if(B&&res<25){ctx.lineWidth=.8;ctx.strokeStyle='#ffffffcc';ctx.stroke()}
+  if(dark&&group===visible.length-1){ctx.lineWidth=2;ctx.strokeStyle='#ffffffd0';ctx.stroke()}ctx.fill();if(B&&res<25){ctx.lineWidth=.8;ctx.strokeStyle='#ffffffcc';ctx.stroke()}
  }
  // Schools wait until the map is close enough to separate them. Hospitals stay small statewide.
- if($('sites').checked){ctx.strokeStyle='#fff';ctx.lineWidth=1;for(const s of sites){if(!s[2]&&res>SCHOOLS)continue;let x=ox+s.x/res,y=oy-s.y/res,k=res>SCHOOLS?(w<550?1.7:2.4):s[2]?Math.max(3.4,rad+1.2):Math.max(2,rad*.75);if(x<0||y<0||x>w||y>h)continue;ctx.fillStyle=s[2]?'#c2185b':'#1b4f9c';ctx.fillRect(x-k,y-k,2*k,2*k);if(res<SCHOOLS)ctx.strokeRect(x-k,y-k,2*k,2*k)}}
+ if($('sites').checked){ctx.strokeStyle='#fff';ctx.lineWidth=1;for(const s of sites){if(!s[2]&&res>SCHOOLS)continue;let x=ox+s.x/res,y=oy-s.y/res,k=res>SCHOOLS?(w<550?1.7:2.4):s[2]?Math.max(3.4,rad+1.2):Math.max(2,rad*.75);if(x<0||y<0||x>w||y>h)continue;ctx.fillStyle=s[2]?'#111827':'#1b4f9c';ctx.fillRect(x-k,y-k,2*k,2*k);if(res<SCHOOLS)ctx.strokeRect(x-k,y-k,2*k,2*k)}}
  if(B&&B[3]&&res<330)drawTiles(B[3],base==='light'?16:15,ox,oy,w,h,true);
  if(!B||res>=330){ctx.font='600 12px Segoe UI, sans-serif';ctx.lineWidth=3.7;ctx.strokeStyle='#fff';ctx.fillStyle='#163343';
  for(let [n,x,y,dx,dy] of places){if(w<600&&res>1000&&['Tacoma','Wenatchee','Tri-Cities'].includes(n))continue;
  let [a,b]=xy(x,y);x=ox+a/res+dx;y=oy-b/res+dy;ctx.strokeText(n,x,y);ctx.fillText(n,x,y)}}
  if(selected){ctx.beginPath();ctx.arc(ox+selected.x/res,oy-selected.y/res,10,0,6.284);ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#102232';ctx.lineWidth=2;ctx.stroke()}
- if(pin){const x=ox+pin.x/res,y=oy-pin.y/res;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x-4,y-9,x-10,y-13,x-10,y-20);ctx.arc(x,y-20,10,Math.PI,0);ctx.bezierCurveTo(x+10,y-13,x+4,y-9,x,y);ctx.fillStyle='#0d3341';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(x,y-20,3.6,0,6.284);ctx.fillStyle='#fff';ctx.fill()}
- const zoomed=res<=SCHOOLS;if(zoomed!==draw.zoomed){draw.zoomed=zoomed;legend()}
+ if(pin){const x=ox+pin.x/res,y=oy-pin.y/res;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x-4,y-9,x-10,y-13,x-10,y-20);ctx.arc(x,y-20,10,Math.PI,0);ctx.bezierCurveTo(x+10,y-13,x+4,y-9,x,y);ctx.fillStyle='#14283a';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(x,y-20,3.6,0,6.284);ctx.fillStyle='#fff';ctx.fill()}
+ scaleBar();const zoomed=res<=SCHOOLS;if(zoomed!==draw.zoomed){draw.zoomed=zoomed;legend()}
 }
 const SCHOOLS=150;
 
@@ -173,7 +184,7 @@ function plainProfile(box){
  let h;
  if(!area){
   const all=rows.reduce((n,r)=>n+(hit(r,0)?r[4]:0),0);
-  h='<h2>What is this map for?</h2><p>It shows which places near railroads should be checked first if more uncovered coal trains ran through Washington.</p><p>About <b>'+people(all)+' people</b> live in the areas to check first, shown in dark red.</p><p class="fine">It does not say that your air is unsafe today, or that trains made anyone sick.</p>'
+  h='<h2>What is this map for?</h2><p>It shows which places near railroads should be checked first if more uncovered coal trains ran through Washington.</p><p>About <b>'+people(all)+' people</b> live in the areas to check first, shown in dark purple.</p><p class="fine">It does not say that your air is unsafe today, or that trains made anyone sick.</p>'
  }else{
   const t=get(area);h='<h2>'+esc(label(area))+'</h2>'+(area.kind==='city'&&kindOf(area.id)?'<p class="fine">'+kindOf(area.id)+'</p>':'');
   if(!t)h+='<p>We found no homes here within 1.2 miles (2 km) of an active railroad, so this map has no result for this area.</p>'+outside();
@@ -220,8 +231,9 @@ const test=(r,i)=>[r[10]>=5.5&&r[11]>=21&&r[8]>=8,r[10]>=5.5,r[11]>=21,r[10]>=5.
 
 function legend(){
  if(!rows)return;
+ document.querySelectorAll('#read [data-level]').forEach(e=>e.style.background=palettes[+safe][e.dataset.level]);
  const labels=groupNames(),sw=swatchSet(),far=res>SCHOOLS;
- $('legend').innerHTML='<div>'+labels.map((n,i)=>focus<0||focus===i?'<span>'+icon(sw[i])+n+'</span>':'').join('')+'</div><small class="wide">'+($('lines').checked?'<b>━━</b> '+'Active rail'+'　':'')+($('rings').checked?(pro()?'Buffers · dark to light　0–500 / 500–1,000 / 1,000–2,000 m':'Blue: distance from tracks, up to 1.2 miles'):'')+'</small>'+($('routes').checked?'<small><b class="key">Proposed coal train routes, on existing tracks</b><br>'+roads.map(v=>'<b style="color:'+v[2]+'">━━</b> '+v[1]).join('　')+'</small>':'')+($('sites').checked?'<small><b style="color:#c2185b">■</b> '+'Hospital'+'　'+(far?'Zoom in to see schools':'<b style="color:#1b4f9c">■</b> '+'School')+'</small>':'')
+ $('legend').innerHTML='<div>'+labels.map((n,i)=>focus<0||focus===i?'<span>'+icon(sw[i])+n+'</span>':'').join('')+'</div><small class="wide">'+($('lines').checked?'<b>━━</b> '+'Active rail'+'　':'')+'</small>'+($('rings').checked?'<small class="bands">'+(pro()?'Distance from tracks: '+['0–500 m','500–1,000 m','1,000–2,000 m'].map((n,i)=>'<span><i style="background:'+ringColors[2-i]+'"></i>'+n+'</span>').join(''):'Tracks: closer <span class="near">'+[2,1,0].map(i=>'<i style="background:'+ringColors[i]+'"></i>').join('')+'</span> farther')+'</small>':'')+($('routes').checked?'<small><b class="key">Proposed coal train routes, on existing tracks</b><br>'+roads.map(v=>'<b style="color:'+v[2]+'">━━</b> '+v[1]).join('　')+'</small>':'')+($('sites').checked?'<small><b style="color:#111827">■</b> '+'Hospital'+'　'+(far?'Zoom in to see schools':'<b style="color:#1b4f9c">■</b> '+'School')+'</small>':'')
 }
 const groupNames=()=>mode===2?cmp():mode?['Other valid blocks','Meets criteria']:names();
 function update(){
@@ -379,7 +391,7 @@ function download(kind){const a=document.createElement('a');a.href=URL.createObj
 // Addresses are never written to the link.
 function save(){
  const p=new URLSearchParams();if(area)p.set(area.kind,area.kind==='zip'?area.id:short(area.id));if(area&&area.id===NONE)p.delete('city');
- if(mode)p.set('view',['','pm','stress'][mode]);if(+$('filter').value)p.set('option',$('filter').value);if(!$('routes').checked)p.set('routes','0');p.set('for',audience);if(base!=='light')p.set('map',base);
+ if(mode)p.set('view',['','pm','stress'][mode]);if(+$('filter').value)p.set('option',$('filter').value);if($('routes').checked)p.set('routes','1');p.set('for',audience);if(base!=='light')p.set('map',base);
  history.replaceState(null,'',p.size?'#'+p:location.pathname+location.search)
 }
 async function restore(){
@@ -387,7 +399,7 @@ async function restore(){
  const who=p.get('for')==='health'||(!p.has('for')&&p.has('view'))?'health':'residents';
  const m=who==='health'?Math.max(0,['','pm','stress'].indexOf(p.get('view')||'')):0,n=[4,4,tests.length][m],f=who==='health'?+p.get('option'):0;
  if(p.get('map') in bases){base=p.get('map');$('base').value=base}credit();
- $('routes').checked=p.get('routes')!=='0';
+ $('routes').checked=p.get('routes')==='1';
  const a=p.get('zip')||p.get('city');
  setAudience(who);method(m,Number.isInteger(f)&&f>=0&&f<n?f:0);
  if(a)await search(a);else pick(null);
@@ -422,6 +434,7 @@ $('routes').onchange=()=>{legend();save();redraw();if(!pro())profile()};
 $('safe').onchange=()=>{safe=$('safe').checked;update()};
 $('base').onchange=()=>{base=$('base').value;credit();save();redraw()};
 function zoom(f){if(view)view.scale*=f;else{res=Math.max(1,Math.min(10000,res*f));redraw()}}
+document.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>spot(+b.dataset.spot));
 $('plus').onclick=()=>zoom(.5);$('minus').onclick=()=>zoom(2);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tip').hidden&&!document.querySelector('dialog[open]'))closeTip()});
 $('map').addEventListener('keydown',e=>{
